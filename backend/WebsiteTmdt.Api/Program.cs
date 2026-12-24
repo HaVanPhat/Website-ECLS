@@ -1,5 +1,10 @@
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.IdentityModel.Tokens;
+using Microsoft.OpenApi;
 using WebsiteTmdt.Api.Data;
+using WebsiteTmdt.Api.Models;
 using WebsiteTmdt.Api.Services;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -11,15 +16,83 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")));
 
+// Identity lo việc lưu tài khoản, băm mật khẩu và vai trò.
+builder.Services.AddIdentityCore<AppUser>(options =>
+    {
+        options.User.RequireUniqueEmail = true;
+        // Để trống là không giới hạn ký tự, vì tên đăng nhập là email và đã được kiểm tra ở DTO.
+        options.User.AllowedUserNameCharacters = "";
+
+        // Chỉ đòi độ dài: dễ nhớ hơn so với bắt có chữ hoa, số và ký tự đặc biệt.
+        options.Password.RequiredLength = 8;
+        options.Password.RequireDigit = false;
+        options.Password.RequireLowercase = false;
+        options.Password.RequireUppercase = false;
+        options.Password.RequireNonAlphanumeric = false;
+
+        // Chống dò mật khẩu: sai 5 lần thì khóa tạm 5 phút.
+        options.Lockout.MaxFailedAccessAttempts = 5;
+        options.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(5);
+    })
+    .AddRoles<IdentityRole<int>>()
+    .AddEntityFrameworkStores<AppDbContext>();
+
+// Đọc vé JWT ở mỗi request để biết ai đang gọi và có vai trò gì.
+// Vé sai chữ ký, sai nơi cấp hoặc hết hạn thì coi như chưa đăng nhập.
+var signingKey = AuthService.GetSigningKey(builder.Configuration);
+builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+    .AddJwtBearer(options =>
+    {
+        // Giữ nguyên tên "sub" và "role" trong vé, không đổi sang tên dài của Microsoft.
+        options.MapInboundClaims = false;
+        options.TokenValidationParameters = new TokenValidationParameters
+        {
+            ValidIssuer = AuthService.TokenIssuer,
+            ValidAudience = AuthService.TokenIssuer,
+            IssuerSigningKey = signingKey,
+            NameClaimType = "sub",
+            RoleClaimType = "role"
+        };
+    });
+
 // Scoped: mỗi request có một bản service riêng, cùng vòng đời với DbContext mà nó dùng.
 builder.Services.AddScoped<CategoryService>();
 builder.Services.AddScoped<ProductService>();
+builder.Services.AddScoped<AuthService>();
 
 builder.Services.AddControllers();
 // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
-builder.Services.AddOpenApi();
+builder.Services.AddOpenApi(options =>
+    // Khai báo API dùng vé JWT, nhờ vậy Swagger hiện nút Authorize để dán vé vào.
+    options.AddDocumentTransformer((document, _, _) =>
+    {
+        document.Components ??= new OpenApiComponents();
+        document.Components.SecuritySchemes ??= new Dictionary<string, IOpenApiSecurityScheme>();
+        document.Components.SecuritySchemes["Bearer"] = new OpenApiSecurityScheme
+        {
+            Type = SecuritySchemeType.Http,
+            Scheme = "bearer",
+            BearerFormat = "JWT"
+        };
+        document.Security =
+        [
+            new OpenApiSecurityRequirement { [new OpenApiSecuritySchemeReference("Bearer", document)] = [] }
+        ];
+        return Task.CompletedTask;
+    }));
 
 var app = builder.Build();
+
+// Lúc khởi động chưa có request nào, nên phải tự tạo scope để lấy DbContext.
+using (var scope = app.Services.CreateScope())
+{
+    await AccountSeeder.SeedAsync(scope.ServiceProvider);
+
+    if (app.Environment.IsDevelopment())
+    {
+        await SampleDataSeeder.SeedAsync(scope.ServiceProvider.GetRequiredService<AppDbContext>());
+    }
+}
 
 // Configure the HTTP request pipeline.
 if (app.Environment.IsDevelopment())
@@ -28,14 +101,12 @@ if (app.Environment.IsDevelopment())
 
     // Trang /swagger để xem và bấm thử API ngay trên trình duyệt.
     app.UseSwaggerUI(options => options.SwaggerEndpoint("/openapi/v1.json", "WebsiteTmdt API"));
-
-    // Lúc khởi động chưa có request nào, nên phải tự tạo scope để lấy DbContext.
-    using var scope = app.Services.CreateScope();
-    await SampleDataSeeder.SeedAsync(scope.ServiceProvider.GetRequiredService<AppDbContext>());
 }
 
 app.UseHttpsRedirection();
 
+// Phải theo thứ tự này: biết là ai trước, rồi mới xét được quyền.
+app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapControllers();
