@@ -8,6 +8,10 @@ namespace WebsiteTmdt.Api.Services;
 // Logic xem sản phẩm dành cho khách, nên không bao giờ trả về hàng đã ẩn.
 public class ProductService
 {
+    // Cách SQL Server so sánh chữ khi tìm: CI là không phân biệt hoa thường,
+    // AI là không phân biệt dấu. Kiểu này cũng coi đ và d là một.
+    private const string SearchCollation = "Latin1_General_100_CI_AI";
+
     private readonly AppDbContext _db;
 
     public ProductService(AppDbContext db)
@@ -28,7 +32,9 @@ public class ProductService
         if (!string.IsNullOrWhiteSpace(query.Search))
         {
             var keyword = query.Search.Trim();
-            products = products.Where(p => p.Name.Contains(keyword));
+            // Chỉ đổi cách so sánh trong câu tìm này, không đổi cột trong database.
+            products = products.Where(p =>
+                EF.Functions.Collate(p.Name, SearchCollation).Contains(keyword));
         }
 
         // Đếm trước khi cắt trang, vì cần tổng số của mọi trang.
