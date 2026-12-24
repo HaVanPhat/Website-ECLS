@@ -1,11 +1,12 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using WebsiteTmdt.Api.Dtos;
+using WebsiteTmdt.Api.Models;
 using WebsiteTmdt.Api.Services;
 
 namespace WebsiteTmdt.Api.Controllers;
 
-// CHƯA PHÂN QUYỀN: hiện ai cũng thêm, sửa, xóa được.
-// Khi làm phần đăng nhập, POST, PUT và DELETE sẽ chỉ dành cho nhân viên và quản trị viên.
+// Ai cũng xem được. Thêm, sửa, xóa cần vai trò Staff; quản trị viên cũng có vai trò này.
 [ApiController]
 [Route("api/categories")]
 public class CategoriesController : ControllerBase
@@ -38,6 +39,7 @@ public class CategoriesController : ControllerBase
         return category;
     }
 
+    [Authorize(Roles = AppRoles.Staff)]
     [HttpPost]
     [ProducesResponseType<CategoryDto>(StatusCodes.Status201Created)]
     public async Task<ActionResult<CategoryDto>> Create(SaveCategoryRequest request)
@@ -52,6 +54,7 @@ public class CategoriesController : ControllerBase
         return CreatedAtAction(nameof(GetById), new { id = category.Id }, category);
     }
 
+    [Authorize(Roles = AppRoles.Staff)]
     [HttpPut("{id:int}")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     public async Task<IActionResult> Update(int id, SaveCategoryRequest request)
@@ -60,6 +63,7 @@ public class CategoriesController : ControllerBase
         return ToResponse(result, DuplicateMessage);
     }
 
+    [Authorize(Roles = AppRoles.Staff)]
     [HttpDelete("{id:int}")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     public async Task<IActionResult> Delete(int id)
