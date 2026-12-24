@@ -58,6 +58,7 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
 // Scoped: mỗi request có một bản service riêng, cùng vòng đời với DbContext mà nó dùng.
 builder.Services.AddScoped<CategoryService>();
 builder.Services.AddScoped<ProductService>();
+builder.Services.AddScoped<ProductManagementService>();
 builder.Services.AddScoped<AuthService>();
 
 builder.Services.AddControllers();
