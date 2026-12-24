@@ -1,6 +1,14 @@
+using Microsoft.EntityFrameworkCore;
+using WebsiteTmdt.Api.Data;
+
 var builder = WebApplication.CreateBuilder(args);
 
 // Add services to the container.
+
+// Đăng ký DbContext để controller và service nhận được qua constructor.
+// Địa chỉ database lấy từ cấu hình, nhờ vậy đổi sang cloud không phải sửa code.
+builder.Services.AddDbContext<AppDbContext>(options =>
+    options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")));
 
 builder.Services.AddControllers();
 // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
