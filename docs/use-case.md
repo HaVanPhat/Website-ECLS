@@ -1,0 +1,179 @@
+# Danh sách use case
+
+> Trạng thái: bản 4, dùng để thiết kế database. Các quyết định ở mục 7 đều đã chốt.
+
+**Use case** là một việc mà người dùng làm được trên hệ thống để đạt một mục đích, ví dụ "Đặt hàng". Nó mô tả người dùng làm gì, chưa nói tới code hay bảng dữ liệu.
+
+## 1. Vai trò
+
+| Vai trò | Là ai | Cách có tài khoản |
+|---|---|---|
+| Khách hàng | Người xem và mua hàng | Tự đăng ký. Chưa đăng nhập vẫn xem được hàng |
+| Nhân viên | Người vận hành cửa hàng: sản phẩm, tồn kho, đơn hàng | Quản trị viên tạo |
+| Quản trị viên | Nhân viên có thêm quyền quản lý | Tạo sẵn khi cài đặt hệ thống |
+
+Quản trị viên làm được mọi việc của Nhân viên. Mục 3 áp dụng cho cả hai, mục 4 chỉ dành cho Quản trị viên.
+
+## 2. Khách hàng
+
+| Mã | Use case | Cần đăng nhập | Mô tả |
+|---|---|---|---|
+| KH01 | Xem sản phẩm theo danh mục | Không | Xem danh sách có phân trang, không hiện sản phẩm đã ẩn |
+| KH02 | Tìm kiếm sản phẩm | Không | Tìm theo tên sản phẩm |
+| KH03 | Xem chi tiết sản phẩm | Không | Xem ảnh, mô tả, cơ sở sản xuất; chọn phân loại (ví dụ 100g, 500g) để xem giá, còn hàng hay hết |
+| KH04 | Đăng ký tài khoản | Không | Tạo tài khoản bằng email và mật khẩu |
+| KH05 | Đăng nhập, đăng xuất | | Nhân viên và Quản trị viên cũng dùng chức năng này |
+| KH06 | Quản lý giỏ hàng | Không | Thêm sản phẩm theo phân loại đã chọn, đổi số lượng, xóa. Giỏ lưu trên trình duyệt |
+| KH07 | Đặt hàng COD | Có | Nhập thông tin nhận hàng và đặt đơn, trả tiền khi nhận |
+| KH08 | Theo dõi đơn hàng | Có | Xem danh sách, chi tiết và trạng thái đơn của chính mình |
+| KH09 | Hủy đơn hàng | Có | Chỉ hủy được đơn của mình khi còn "Chờ xác nhận" |
+| KH10 | Hỏi chatbot về sản phẩm | Không | Nhận gợi ý sản phẩm, giá và tồn kho lấy từ database |
+| KH11 | Hỏi chatbot câu hỏi thường gặp | Không | Hỏi về cách đặt hàng, thanh toán, giao hàng |
+| KH12 | Tra cứu đơn hàng qua chatbot | Có | Chỉ xem được đơn của chính mình |
+
+Chatbot không đặt hàng và không thêm sản phẩm vào giỏ.
+
+## 3. Nhân viên
+
+| Mã | Use case | Mô tả |
+|---|---|---|
+| NV01 | Xem và tìm đơn hàng | Xem mọi đơn, lọc theo trạng thái, xem chi tiết và lịch sử đổi trạng thái |
+| NV02 | Cập nhật trạng thái đơn | Chuyển đơn sang bước tiếp theo, xem mục 5 |
+| NV03 | Hủy đơn hàng | Hủy được tới trước khi đơn "Hoàn thành", ví dụ khách không nhận hàng. Bắt buộc nhập lý do. Tồn kho được cộng lại |
+| NV04 | Quản lý danh mục | Thêm, sửa danh mục. Chỉ xóa được danh mục chưa có sản phẩm |
+| NV05 | Quản lý sản phẩm | Thêm, sửa thông tin, đơn vị tính, phân loại và giá; tải ảnh; ẩn hoặc hiện sản phẩm, phân loại |
+| NV06 | Cập nhật tồn kho | Sửa số lượng còn lại của từng phân loại |
+| NV07 | Xem công việc được giao | Xem nội dung, hạn và trạng thái việc của mình |
+| NV08 | Cập nhật trạng thái công việc | Chuyển giữa: Chưa làm, Đang làm, Hoàn thành |
+| NV09 | Chat riêng | Nhắn tin với một nhân viên khác. Mỗi cặp chỉ có một cuộc trò chuyện |
+| NV10 | Tạo và quản lý nhóm chat | Tạo nhóm, mời nhiều nhân viên. Người tạo được đổi tên, xóa thành viên và xóa nhóm |
+| NV11 | Chat trong nhóm | Nhắn tin, xem tin cũ trong nhóm mình tham gia, rời nhóm |
+| NV12 | Đọc thông báo | Xem kênh "Thông báo" luôn được ghim ở đầu danh sách chat |
+
+## 4. Quản trị viên
+
+| Mã | Use case | Mô tả |
+|---|---|---|
+| QT01 | Xem báo cáo doanh thu | Xem doanh thu và số đơn theo khoảng ngày, chỉ tính tiền hàng của đơn "Hoàn thành" |
+| QT02 | Quản lý tài khoản nhân viên | Tạo, khóa, mở khóa tài khoản |
+| QT03 | Tạo và giao công việc | Tạo, sửa việc, chọn người làm và hạn |
+| QT04 | Theo dõi công việc | Xem mọi việc, lọc theo người làm và trạng thái |
+| QT05 | Đăng thông báo | Gửi tin vào kênh "Thông báo" cho mọi nhân viên |
+
+QT02 không được nêu riêng trong phạm vi ở `CLAUDE.md`, nhưng cần có vì nhân viên không thể tự đăng ký.
+
+## 5. Trạng thái đơn hàng
+
+| Từ | Sang | Ai làm | Tồn kho |
+|---|---|---|---|
+| (đơn mới) | Chờ xác nhận | Khách hàng đặt hàng | Trừ |
+| Chờ xác nhận | Đã xác nhận | Nhân viên | Không đổi |
+| Đã xác nhận | Đang giao | Nhân viên | Không đổi |
+| Đang giao | Hoàn thành | Nhân viên | Không đổi |
+| Chờ xác nhận | Đã hủy | Khách hàng hoặc Nhân viên | Cộng lại |
+| Đã xác nhận, Đang giao | Đã hủy | Nhân viên | Cộng lại |
+
+Đơn "Hoàn thành" và "Đã hủy" không đổi trạng thái được nữa. Mỗi lần đổi, hệ thống lưu lại ai đổi và lúc nào.
+
+## 6. Chi tiết các use case quan trọng
+
+### KH07. Đặt hàng COD
+
+**Điều kiện:** đã đăng nhập, giỏ có ít nhất một sản phẩm.
+
+**Các bước:**
+1. Khách mở trang đặt hàng.
+2. Hệ thống hiện sản phẩm, phân loại và tổng tiền theo giá hiện tại trong database.
+3. Khách nhập tên người nhận, số điện thoại, địa chỉ, ghi chú (nếu có) rồi bấm "Đặt hàng".
+4. Hệ thống kiểm tra lại dữ liệu và tồn kho, rồi tự tính tổng tiền.
+5. Hệ thống tạo đơn "Chờ xác nhận", lưu giá lúc mua, trừ tồn kho.
+6. Hệ thống hiện mã đơn và xóa giỏ hàng.
+
+**Trường hợp khác:**
+- Chưa đăng nhập: chuyển tới trang đăng nhập, giỏ hàng vẫn còn.
+- Thiếu hàng, sản phẩm hoặc phân loại đã bị ẩn: báo rõ sản phẩm nào, không tạo đơn.
+- Có lỗi ở bước 5: không tạo đơn và không trừ tồn kho (nhờ dùng chung một transaction).
+
+### KH09. Khách hủy đơn
+
+**Điều kiện:** đơn của chính khách, đang "Chờ xác nhận".
+
+**Các bước:**
+1. Khách mở chi tiết đơn, bấm "Hủy đơn", có thể nhập lý do, rồi xác nhận.
+2. Hệ thống kiểm tra lại chủ đơn và trạng thái.
+3. Hệ thống chuyển đơn sang "Đã hủy" và cộng lại tồn kho.
+
+**Trường hợp khác:** nhân viên vừa xác nhận đơn thì báo không thể tự hủy nữa.
+
+### NV02. Cập nhật trạng thái đơn
+
+**Điều kiện:** đã đăng nhập với vai trò Nhân viên hoặc Quản trị viên.
+
+**Các bước:**
+1. Nhân viên mở chi tiết đơn.
+2. Hệ thống chỉ hiện nút cho bước tiếp theo hợp lệ ở mục 5.
+3. Nhân viên bấm nút, hệ thống kiểm tra lại rồi lưu trạng thái mới.
+
+**Trường hợp khác:** người khác vừa đổi trạng thái đơn thì báo tải lại trang.
+
+### KH12. Tra cứu đơn hàng qua chatbot
+
+**Điều kiện:** đã đăng nhập.
+
+**Các bước:**
+1. Khách hỏi về đơn hàng, có thể kèm mã đơn.
+2. Backend tìm trong các đơn của chính khách đó.
+3. Chatbot trả lời trạng thái và tổng tiền của đơn.
+
+**Trường hợp khác:**
+- Chưa đăng nhập: mời khách đăng nhập.
+- Không tìm thấy, hoặc là đơn của người khác: trả lời "không tìm thấy đơn".
+
+Tên, số điện thoại và địa chỉ của khách không được gửi cho dịch vụ AI.
+
+### NV09 đến NV12, QT05. Chat nội bộ
+
+Có 3 loại cuộc trò chuyện, đều chỉ gửi tin nhắn văn bản:
+
+| Loại | Ai tham gia | Ai gửi tin | Ai đổi tên, xóa |
+|---|---|---|---|
+| Chat riêng | Đúng hai người | Cả hai | Không ai |
+| Nhóm | Người tạo và những người được mời | Mọi thành viên | Người tạo nhóm |
+| Thông báo | Mọi nhân viên, tự động có | Chỉ Quản trị viên | Không ai |
+
+**Mở chat riêng:**
+1. Nhân viên chọn một người trong danh sách nhân viên.
+2. Nếu hai người đã có cuộc trò chuyện thì hệ thống mở lại, chưa có thì tạo mới.
+
+**Tạo nhóm:**
+1. Nhân viên nhập tên nhóm và chọn những người muốn mời.
+2. Hệ thống tạo nhóm, nhóm hiện trong danh sách chat của mọi thành viên.
+3. Người tạo có thể mời thêm người sau đó.
+
+**Tin chưa đọc:** mỗi cuộc trò chuyện hiện số tin chưa đọc, kể cả kênh "Thông báo". Mở ra xem thì số này về 0.
+
+**Trường hợp khác:**
+- Rời nhóm hoặc bị xóa khỏi nhóm: không xem được nhóm nữa, tin đã gửi vẫn còn.
+- Người tạo không rời nhóm được, chỉ xóa cả nhóm.
+- Xóa nhóm: hỏi xác nhận trước, vì nhóm và tin nhắn biến mất với mọi thành viên.
+- Không phải thành viên: không xem được tin nhắn, kể cả khi biết địa chỉ của nhóm.
+- Nhân viên mở kênh "Thông báo": chỉ đọc, không có ô nhập tin. Backend cũng từ chối nếu cố gửi.
+
+## 7. Các quyết định
+
+| Mã | Câu hỏi | Kết quả | Trạng thái |
+|---|---|---|---|
+| H1 | Nhân viên có được sửa sản phẩm không? | Có, gồm cả danh mục, giá và tồn kho | Đã chốt |
+| H2 | Nhân viên hủy đơn được tới lúc nào? | Trước khi "Hoàn thành", để xử lý cả khi khách không nhận hàng. Nhân viên phải nhập lý do | Đã chốt |
+| H3 | Ai được tạo và giao việc? | Chỉ Quản trị viên | Đã chốt |
+| H4 | Câu hỏi thường gặp lưu ở đâu? | Một file trong backend, không có trang quản lý | Đã chốt |
+| H5 | Chat nội bộ theo kiểu nào? | Giống Messenger: chat riêng, nhóm và kênh "Thông báo" được ghim | Đã chốt |
+| H6 | Sản phẩm có nhiều phân loại thì sao? | Mỗi phân loại có giá và tồn kho riêng, giống chọn size trên Shopee | Đã chốt |
+| H7 | Có lưu lịch sử đổi trạng thái đơn không? | Có, lưu trong database | Đã chốt |
+| H8 | Phí giao hàng tính thế nào? | Để sau. Hiện chưa thu phí, doanh thu chỉ tính tiền hàng | Đã chốt |
+| H9 | Có hiện số tin chưa đọc không? | Có | Đã chốt |
+| H10 | Có được rời nhóm, xóa thành viên không? | Thành viên được rời, người tạo được xóa thành viên | Đã chốt |
+
+## 8. Không làm trong bản thực tập
+
+Nhiều người bán, thanh toán online, phí giao hàng, mã giảm giá, đánh giá sản phẩm, quên mật khẩu qua email, sổ địa chỉ, gửi file hoặc gọi thoại trong chat, sửa hoặc xóa từng tin nhắn, Gantt, chấm công.
