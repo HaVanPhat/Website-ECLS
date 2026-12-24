@@ -1,6 +1,6 @@
 # Danh sách use case
 
-> Trạng thái: bản 4, dùng để thiết kế database. Các quyết định ở mục 7 đều đã chốt.
+> Trạng thái: bản 5, cập nhật 24/12/2026 cho khớp phần đăng nhập. Dùng để thiết kế database. Các quyết định ở mục 7 đều đã chốt.
 
 **Use case** là một việc mà người dùng làm được trên hệ thống để đạt một mục đích, ví dụ "Đặt hàng". Nó mô tả người dùng làm gì, chưa nói tới code hay bảng dữ liệu.
 
@@ -10,7 +10,7 @@
 |---|---|---|
 | Khách hàng | Người xem và mua hàng | Tự đăng ký. Chưa đăng nhập vẫn xem được hàng |
 | Nhân viên | Người vận hành cửa hàng: sản phẩm, tồn kho, đơn hàng | Quản trị viên tạo |
-| Quản trị viên | Nhân viên có thêm quyền quản lý | Tạo sẵn khi cài đặt hệ thống |
+| Quản trị viên | Nhân viên có thêm quyền quản lý | Người đầu tiên được tạo tự động khi chạy lần đầu, email và mật khẩu lấy từ user-secrets (nơi giữ bí mật ngoài code) |
 
 Quản trị viên làm được mọi việc của Nhân viên. Mục 3 áp dụng cho cả hai, mục 4 chỉ dành cho Quản trị viên.
 
@@ -18,11 +18,11 @@ Quản trị viên làm được mọi việc của Nhân viên. Mục 3 áp d�
 
 | Mã | Use case | Cần đăng nhập | Mô tả |
 |---|---|---|---|
-| KH01 | Xem sản phẩm theo danh mục | Không | Xem danh sách có phân trang, không hiện sản phẩm đã ẩn |
-| KH02 | Tìm kiếm sản phẩm | Không | Tìm theo tên sản phẩm |
+| KH01 | Xem sản phẩm theo danh mục | Không | Xem danh sách có phân trang, không hiện sản phẩm đã ẩn hoặc có mọi phân loại đều bị ẩn |
+| KH02 | Tìm kiếm sản phẩm | Không | Tìm theo tên sản phẩm, không phân biệt dấu và chữ hoa, chữ thường |
 | KH03 | Xem chi tiết sản phẩm | Không | Xem ảnh, mô tả, cơ sở sản xuất; chọn phân loại (ví dụ 100g, 500g) để xem giá, còn hàng hay hết |
-| KH04 | Đăng ký tài khoản | Không | Tạo tài khoản bằng email và mật khẩu |
-| KH05 | Đăng nhập, đăng xuất | | Nhân viên và Quản trị viên cũng dùng chức năng này |
+| KH04 | Đăng ký tài khoản | Không | Nhập họ tên, email và mật khẩu từ 8 ký tự. Mỗi email chỉ đăng ký được một tài khoản |
+| KH05 | Đăng nhập, đăng xuất | | Nhân viên và Quản trị viên cũng dùng chức năng này. Nhập sai mật khẩu 5 lần thì bị khóa 5 phút. Mỗi lần đăng nhập có hạn 8 giờ |
 | KH06 | Quản lý giỏ hàng | Không | Thêm sản phẩm theo phân loại đã chọn, đổi số lượng, xóa. Giỏ lưu trên trình duyệt |
 | KH07 | Đặt hàng COD | Có | Nhập thông tin nhận hàng và đặt đơn, trả tiền khi nhận |
 | KH08 | Theo dõi đơn hàng | Có | Xem danh sách, chi tiết và trạng thái đơn của chính mình |
@@ -60,7 +60,7 @@ Chatbot không đặt hàng và không thêm sản phẩm vào giỏ.
 | QT04 | Theo dõi công việc | Xem mọi việc, lọc theo người làm và trạng thái |
 | QT05 | Đăng thông báo | Gửi tin vào kênh "Thông báo" cho mọi nhân viên |
 
-QT02 không được nêu riêng trong phạm vi ở `CLAUDE.md`, nhưng cần có vì nhân viên không thể tự đăng ký.
+Cần có QT02 vì nhân viên không thể tự đăng ký.
 
 ## 5. Trạng thái đơn hàng
 
