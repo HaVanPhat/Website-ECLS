@@ -1,6 +1,6 @@
 # Thiết kế database
 
-> Trạng thái: đã chốt ngày 24/12/2026 (bản 3), dựa trên `docs/use-case.md` bản 4. Chưa tạo database thật. Khi làm backend, EF Core sẽ tạo bảng từ code bằng migration.
+> Trạng thái: đã chốt ngày 24/12/2026 (bản 3), dựa trên `docs/use-case.md` bản 5. Đã tạo database trên máy: EF Core tạo bảng từ code bằng migration.
 
 ## 1. Đọc trước khi xem bảng
 
@@ -32,9 +32,11 @@ ASP.NET Core Identity tạo sẵn bảng này. Dưới đây chỉ ghi các cộ
 | Id | int | Không | PK. Mặc định của Identity là chuỗi, mình đổi sang số cho ngắn và dễ đọc |
 | Email, UserName | nvarchar(256) | Có | Dùng email làm tên đăng nhập. Backend bắt buộc nhập và không cho trùng |
 | PasswordHash | nvarchar(max) | Có | Mật khẩu đã băm, Identity tự xử lý |
-| LockoutEnd | datetimeoffset | Có | Khóa tài khoản tới thời điểm này. Dùng cho chức năng khóa nhân viên |
+| LockoutEnd | datetimeoffset | Có | Khóa tài khoản tới thời điểm này. Dùng khi quản trị viên khóa nhân viên, và khi khóa tạm 5 phút vì nhập sai mật khẩu 5 lần |
 | FullName | nvarchar(100) | Không | **Cột tự thêm** |
 | CreatedAt | datetime2 | Không | **Cột tự thêm** |
+
+Khi đăng nhập đúng, người dùng nhận một vé đăng nhập (JWT) có hạn 8 giờ. Vé này không lưu trong database.
 
 ### AspNetRoles và AspNetUserRoles
 
