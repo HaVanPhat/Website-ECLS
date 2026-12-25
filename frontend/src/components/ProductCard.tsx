@@ -21,7 +21,7 @@ export default function ProductCard({ product }: ProductCardProps) {
       </p>
       {/* mt-auto đẩy dòng này xuống đáy, để các ô cạnh nhau thẳng hàng. */}
       <span
-        className={`mt-auto rounded-md py-2 text-center font-medium ${product.inStock ? 'bg-accent' : 'bg-gray-200 text-gray-600'}`}
+        className={`mt-auto rounded-md py-2 text-center font-medium ${product.inStock ? 'bg-brand text-white' : 'bg-gray-200 text-gray-600'}`}
       >
         {product.inStock ? 'Chọn mua' : 'Hết hàng'}
       </span>
