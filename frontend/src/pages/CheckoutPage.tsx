@@ -41,6 +41,7 @@ export default function CheckoutPage() {
     defaultValues: {
       receiverName: session?.user.fullName,
       receiverAddress: '',
+      addressDetail: '',
       latitude: null,
       longitude: null,
       saveAddress: true,
@@ -54,8 +55,9 @@ export default function CheckoutPage() {
   } = form
 
   async function onSubmit({ note, saveAddress, ...newAddress }: CheckoutForm) {
-    const { receiverName, receiverPhone, receiverAddress, latitude, longitude } = selectedAddress ?? newAddress
-    const receiver = { receiverName, receiverPhone, receiverAddress, latitude, longitude }
+    const { receiverName, receiverPhone, receiverAddress, addressDetail, latitude, longitude } =
+      selectedAddress ?? newAddress
+    const receiver = { receiverName, receiverPhone, receiverAddress, addressDetail, latitude, longitude }
 
     try {
       const items = lines.map((line) => ({ productVariantId: line.variantId, quantity: line.quantity }))
@@ -165,6 +167,9 @@ export default function CheckoutPage() {
                       {address.isDefault && <span className="text-sm text-brand-dark"> (mặc định)</span>}
                       <br />
                       {address.receiverAddress}
+                      {address.addressDetail && (
+                        <span className="block text-sm text-gray-600">Ghi chú: {address.addressDetail}</span>
+                      )}
                     </span>
                   </label>
                 ))}
@@ -195,7 +200,7 @@ export default function CheckoutPage() {
             )}
 
             <FormField
-              label="Ghi chú (không bắt buộc)"
+              label="Ghi chú đơn hàng (không bắt buộc)"
               error={errors.note?.message}
               {...field('note', { maxLength: { value: 500, message: 'Ghi chú tối đa 500 ký tự.' } })}
             />

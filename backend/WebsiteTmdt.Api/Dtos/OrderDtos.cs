@@ -84,6 +84,7 @@ public class OrderDetailDto
     public required string ReceiverName { get; set; }
     public required string ReceiverPhone { get; set; }
     public required string ReceiverAddress { get; set; }
+    public required string? AddressDetail { get; set; }
     public required decimal? Latitude { get; set; }
     public required decimal? Longitude { get; set; }
     public required string? Note { get; set; }

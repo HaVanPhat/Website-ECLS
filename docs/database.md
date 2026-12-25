@@ -1,6 +1,6 @@
 # Thiết kế database
 
-> Trạng thái: bản 5, cập nhật 25/12/2026: thêm bảng `CustomerAddresses`, thêm tọa độ vào `CustomerAddresses` và `Orders`. Dựa trên `docs/use-case.md` bản 10. Đã tạo database trên máy: EF Core tạo bảng từ code bằng migration.
+> Trạng thái: bản 6, cập nhật 25/12/2026: thêm bảng `CustomerAddresses`, thêm tọa độ và ghi chú địa chỉ vào `CustomerAddresses` và `Orders`. Dựa trên `docs/use-case.md` bản 11. Đã tạo database trên máy: EF Core tạo bảng từ code bằng migration.
 
 ## 1. Đọc trước khi xem bảng
 
@@ -131,11 +131,12 @@ Sổ địa chỉ của khách. Mỗi dòng là một địa chỉ, một khách
 | ReceiverName | nvarchar(100) | Không | Tên người nhận |
 | ReceiverPhone | nvarchar(20) | Không | Dùng chữ để không mất số 0 ở đầu |
 | ReceiverAddress | nvarchar(500) | Không | |
+| AddressDetail | nvarchar(200) | Có | Ghi chú địa chỉ: số nhà, tầng, phòng. Để riêng vì bản đồ không có phần này |
 | Latitude, Longitude | decimal(9,6) | Có | Vĩ độ và kinh độ của ghim trên bản đồ. Để trống khi khách chỉ gõ địa chỉ |
 | IsDefault | bit | Không | `1` là địa chỉ mặc định, được chọn sẵn khi đặt hàng |
 
 - **Mỗi khách có tối đa một địa chỉ mặc định.** Database chặn bằng unique index chỉ xét các dòng có `IsDefault = 1`.
-- **Đơn hàng không trỏ tới bảng này** mà chép lại tên, số điện thoại, địa chỉ và tọa độ. Nhờ vậy khách sửa hay xóa trong sổ thì đơn cũ vẫn giữ địa chỉ lúc đặt.
+- **Đơn hàng không trỏ tới bảng này** mà chép lại tên, số điện thoại, địa chỉ, ghi chú địa chỉ và tọa độ. Nhờ vậy khách sửa hay xóa trong sổ thì đơn cũ vẫn giữ địa chỉ lúc đặt.
 
 ### Orders
 
@@ -146,6 +147,7 @@ Sổ địa chỉ của khách. Mỗi dòng là một địa chỉ, một khách
 | ReceiverName | nvarchar(100) | Không | Người nhận, có thể khác người đặt |
 | ReceiverPhone | nvarchar(20) | Không | Dùng chữ để không mất số 0 ở đầu |
 | ReceiverAddress | nvarchar(500) | Không | |
+| AddressDetail | nvarchar(200) | Có | Ghi chú địa chỉ: số nhà, tầng, phòng. Để riêng vì bản đồ không có phần này |
 | Latitude, Longitude | decimal(9,6) | Có | Vĩ độ và kinh độ của ghim trên bản đồ. Để trống khi khách chỉ gõ địa chỉ |
 | Note | nvarchar(500) | Có | |
 | Subtotal | decimal(18,0) | Không | Tiền hàng. Báo cáo doanh thu cộng cột này |
@@ -350,6 +352,7 @@ erDiagram
         nvarchar ReceiverName
         nvarchar ReceiverPhone
         nvarchar ReceiverAddress
+        nvarchar AddressDetail
         decimal Latitude
         decimal Longitude
         bit IsDefault
@@ -360,6 +363,7 @@ erDiagram
         nvarchar ReceiverName
         nvarchar ReceiverPhone
         nvarchar ReceiverAddress
+        nvarchar AddressDetail
         decimal Latitude
         decimal Longitude
         nvarchar Note

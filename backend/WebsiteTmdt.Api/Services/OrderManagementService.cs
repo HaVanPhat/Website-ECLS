@@ -88,6 +88,7 @@ public class OrderManagementService
             ReceiverName = order.ReceiverName,
             ReceiverPhone = order.ReceiverPhone,
             ReceiverAddress = order.ReceiverAddress,
+            AddressDetail = order.AddressDetail,
             Latitude = order.Latitude,
             Longitude = order.Longitude,
             Note = order.Note,

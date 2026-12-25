@@ -15,12 +15,10 @@ const emptyDraft: MapDraft = { pin: null, focus: null, address: '', busyText: ''
 export default function LocationPicker() {
   const {
     register: field,
-    watch,
     getValues,
     setValue,
     formState: { errors },
   } = useFormContext<SaveAddressRequest>()
-  const hasPin = watch('latitude') !== null
 
   const dialogRef = useRef<HTMLDialogElement>(null)
   const [isOpen, setIsOpen] = useState(false)
@@ -204,7 +202,6 @@ export default function LocationPicker() {
           Lấy vị trí từ bản đồ
         </button>
       </div>
-      {hasPin && <p className="text-sm text-gray-700">Đã ghim vị trí trên bản đồ.</p>}
 
       <MapDialog
         ref={dialogRef}

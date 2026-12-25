@@ -3,7 +3,7 @@ import type { SaveAddressRequest } from '../types.ts'
 import FormField from './FormField.tsx'
 import LocationPicker from './LocationPicker.tsx'
 
-// Tên, số điện thoại và địa chỉ nhận hàng, dùng chung cho trang đặt hàng và sổ địa chỉ.
+// Tên, số điện thoại, địa chỉ nhận hàng và ghi chú địa chỉ, dùng chung cho trang đặt hàng và sổ địa chỉ.
 // useFormContext lấy form từ thẻ FormProvider bọc bên ngoài, nên không phải truyền qua props.
 export default function ReceiverFields() {
   const {
@@ -36,6 +36,12 @@ export default function ReceiverFields() {
         })}
       />
       <LocationPicker />
+      <FormField
+        label="Ghi chú địa chỉ (không bắt buộc)"
+        placeholder="Số nhà, tầng, phòng..."
+        error={errors.addressDetail?.message}
+        {...field('addressDetail', { maxLength: { value: 200, message: 'Ghi chú địa chỉ tối đa 200 ký tự.' } })}
+      />
     </>
   )
 }

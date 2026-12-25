@@ -57,6 +57,24 @@ public class AddressServiceTests
     }
 
     [Fact]
+    public async Task Update_CanAddAndRemoveAddressDetail()
+    {
+        var customerId = await _database.AddUserAsync();
+        await AddAsync(customerId, "Nhà");
+        var id = (await GetAllAsync(customerId)).Single().Id;
+
+        var request = NewRequest("Nhà");
+        request.AddressDetail = "  Tầng 2, phòng 201 ";
+        await RunAsync(s => s.UpdateAsync(customerId, id, request));
+        Assert.Equal("Tầng 2, phòng 201", (await GetAllAsync(customerId)).Single().AddressDetail);
+
+        // Xóa trắng ô ghi chú thì lưu là null.
+        request.AddressDetail = "  ";
+        await RunAsync(s => s.UpdateAsync(customerId, id, request));
+        Assert.Null((await GetAllAsync(customerId)).Single().AddressDetail);
+    }
+
+    [Fact]
     public async Task Update_CanAddAndRemovePin()
     {
         var customerId = await _database.AddUserAsync();

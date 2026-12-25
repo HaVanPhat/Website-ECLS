@@ -36,6 +36,7 @@ export default function AddressItem({ address, onEdit }: AddressItemProps) {
       </p>
       <p>{address.receiverPhone}</p>
       <p className="break-words">{address.receiverAddress}</p>
+      {address.addressDetail && <p className="break-words text-gray-600">Ghi chú: {address.addressDetail}</p>}
 
       {error && (
         <p role="alert" className="mt-2 text-red-700">

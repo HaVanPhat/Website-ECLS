@@ -18,6 +18,10 @@ public abstract class ReceiverRequest : IValidatableObject
     [MaxLength(500, ErrorMessage = "Địa chỉ tối đa 500 ký tự.")]
     public string ReceiverAddress { get; set; } = "";
 
+    // Số nhà, tầng, phòng. Không bắt buộc.
+    [MaxLength(200, ErrorMessage = "Ghi chú địa chỉ tối đa 200 ký tự.")]
+    public string? AddressDetail { get; set; }
+
     // Vị trí ghim trên bản đồ. Để trống khi khách chỉ gõ địa chỉ.
     [Range(-90, 90, ErrorMessage = "Vĩ độ phải từ -90 đến 90.")]
     public decimal? Latitude { get; set; }

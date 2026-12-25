@@ -17,6 +17,7 @@ export default function AddressForm({ address, onClose }: AddressFormProps) {
       receiverName: address?.receiverName ?? '',
       receiverPhone: address?.receiverPhone ?? '',
       receiverAddress: address?.receiverAddress ?? '',
+      addressDetail: address?.addressDetail ?? '',
       latitude: address?.latitude ?? null,
       longitude: address?.longitude ?? null,
     },

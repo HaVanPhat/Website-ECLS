@@ -29,6 +29,7 @@ public class AddressService
                 ReceiverName = a.ReceiverName,
                 ReceiverPhone = a.ReceiverPhone,
                 ReceiverAddress = a.ReceiverAddress,
+                AddressDetail = a.AddressDetail,
                 Latitude = a.Latitude,
                 Longitude = a.Longitude,
                 IsDefault = a.IsDefault
@@ -44,6 +45,7 @@ public class AddressService
             ReceiverName = request.ReceiverName.Trim(),
             ReceiverPhone = request.ReceiverPhone,
             ReceiverAddress = request.ReceiverAddress.Trim(),
+            AddressDetail = OrderService.CleanText(request.AddressDetail),
             Latitude = request.Latitude,
             Longitude = request.Longitude
         });
@@ -56,6 +58,7 @@ public class AddressService
     {
         var receiverName = request.ReceiverName.Trim();
         var receiverAddress = request.ReceiverAddress.Trim();
+        var addressDetail = OrderService.CleanText(request.AddressDetail);
 
         var updatedRows = await _db.CustomerAddresses
             .Where(a => a.CustomerId == customerId && a.Id == id)
@@ -63,6 +66,7 @@ public class AddressService
                 .SetProperty(a => a.ReceiverName, receiverName)
                 .SetProperty(a => a.ReceiverPhone, request.ReceiverPhone)
                 .SetProperty(a => a.ReceiverAddress, receiverAddress)
+                .SetProperty(a => a.AddressDetail, addressDetail)
                 .SetProperty(a => a.Latitude, request.Latitude)
                 .SetProperty(a => a.Longitude, request.Longitude));
         return updatedRows > 0;
