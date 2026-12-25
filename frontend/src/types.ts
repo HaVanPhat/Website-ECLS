@@ -42,3 +42,16 @@ export type ProductDetail = {
   imageUrl: string | null
   variants: ProductVariant[]
 }
+
+export type User = {
+  id: number
+  fullName: string
+  email: string
+  roles: string[]
+}
+
+export type LoginResponse = {
+  token: string
+  expiresAt: string
+  user: User
+}

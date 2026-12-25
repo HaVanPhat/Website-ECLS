@@ -1,8 +1,18 @@
-import { Link } from 'react-router'
+import { Link, useLocation } from 'react-router'
+import { useAuthStore } from '../authStore.ts'
 import CategoryNav from './CategoryNav.tsx'
 import SearchBox from './SearchBox.tsx'
 
 export default function Header() {
+  const session = useAuthStore((state) => state.session)
+  const logout = useAuthStore((state) => state.logout)
+  const location = useLocation()
+
+  // Nhớ trang đang xem để đăng nhập xong thì quay lại đúng trang đó.
+  // Đang ở trang đăng nhập hoặc đăng ký thì giữ nguyên trang đã nhớ trước đó.
+  const isAuthPage = location.pathname === '/login' || location.pathname === '/register'
+  const loginState = isAuthPage ? location.state : { from: location.pathname + location.search }
+
   return (
     <header>
       <div className="bg-white">
@@ -16,8 +26,8 @@ export default function Header() {
             <SearchBox />
           </div>
 
-          {/* Giữ chỗ, làm thật cùng chức năng đăng nhập và giỏ hàng. */}
-          <div className="ml-auto flex gap-2 text-sm md:text-base">
+          <div className="ml-auto flex items-center gap-2 text-sm md:text-base">
+            {/* Giữ chỗ, làm thật cùng chức năng giỏ hàng. */}
             <button
               type="button"
               disabled
@@ -26,14 +36,29 @@ export default function Header() {
             >
               Giỏ hàng
             </button>
-            <button
-              type="button"
-              disabled
-              title="Sắp có"
-              className="rounded-md bg-brand px-2 py-2 md:px-3 text-white disabled:opacity-60"
-            >
-              Đăng nhập
-            </button>
+            {session ? (
+              <>
+                {/* Tên dài thì cắt bớt để không vỡ hàng trên điện thoại. */}
+                <span title={session.user.fullName} className="max-w-20 truncate font-medium md:max-w-40">
+                  {session.user.fullName}
+                </span>
+                <button
+                  type="button"
+                  onClick={logout}
+                  className="cursor-pointer rounded-md bg-brand px-2 py-2 text-white hover:bg-brand-dark md:px-3"
+                >
+                  Đăng xuất
+                </button>
+              </>
+            ) : (
+              <Link
+                to="/login"
+                state={loginState}
+                className="rounded-md bg-brand px-2 py-2 text-white hover:bg-brand-dark md:px-3"
+              >
+                Đăng nhập
+              </Link>
+            )}
           </div>
         </div>
       </div>
