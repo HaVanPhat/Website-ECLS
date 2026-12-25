@@ -60,9 +60,20 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
 builder.Services.AddScoped<CategoryService>();
 builder.Services.AddScoped<ProductService>();
 builder.Services.AddScoped<ProductManagementService>();
+builder.Services.AddScoped<AddressService>();
 builder.Services.AddScoped<OrderService>();
 builder.Services.AddScoped<OrderManagementService>();
 builder.Services.AddScoped<AuthService>();
+
+// Dịch vụ đổi tọa độ thành địa chỉ. AddHttpClient lo việc tạo và dùng lại kết nối.
+builder.Services.AddMemoryCache();
+builder.Services.AddHttpClient<GeocodingService>(client =>
+{
+    client.BaseAddress = new Uri("https://nominatim.openstreetmap.org/");
+    client.Timeout = TimeSpan.FromSeconds(10);
+    // Nominatim bắt buộc ghi rõ ứng dụng nào đang gọi.
+    client.DefaultRequestHeaders.UserAgent.ParseAdd("WebsiteTmdtLogisticsDemo/1.0");
+});
 
 // Trả trạng thái đơn bằng chữ ("Pending") thay vì số, để frontend dễ đọc.
 builder.Services.AddControllers()

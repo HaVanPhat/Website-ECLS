@@ -39,7 +39,14 @@ public class AuthorizationTests : IClassFixture<ApiFactory>
         { "GET", "/api/orders" },
         { "GET", "/api/orders/1" },
         { "POST", "/api/orders" },
-        { "POST", "/api/orders/1/cancel" }
+        { "POST", "/api/orders/1/cancel" },
+        { "GET", "/api/addresses" },
+        { "POST", "/api/addresses" },
+        { "PUT", "/api/addresses/1" },
+        { "DELETE", "/api/addresses/1" },
+        { "PUT", "/api/addresses/1/default" },
+        { "GET", "/api/geocoding/reverse?latitude=21.5&longitude=105.8" },
+        { "GET", "/api/geocoding/search?address=Thai-Nguyen" }
     };
 
     [Theory]
@@ -83,6 +90,7 @@ public class AuthorizationTests : IClassFixture<ApiFactory>
         var admin = await _factory.CreateClientWithRolesAsync(AppRoles.Staff, AppRoles.Admin);
 
         Assert.Equal(HttpStatusCode.OK, await SendAsync(customer, "GET", "/api/orders"));
+        Assert.Equal(HttpStatusCode.OK, await SendAsync(customer, "GET", "/api/addresses"));
         Assert.Equal(HttpStatusCode.OK, await SendAsync(staff, "GET", "/api/admin/orders"));
         Assert.Equal(HttpStatusCode.OK, await SendAsync(staff, "GET", "/api/admin/products"));
         Assert.Equal(HttpStatusCode.OK, await SendAsync(admin, "GET", "/api/admin/orders"));

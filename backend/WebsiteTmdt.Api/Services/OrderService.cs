@@ -103,6 +103,9 @@ public class OrderService
             ReceiverName = request.ReceiverName.Trim(),
             ReceiverPhone = request.ReceiverPhone,
             ReceiverAddress = request.ReceiverAddress.Trim(),
+            AddressDetail = CleanText(request.AddressDetail),
+            Latitude = request.Latitude,
+            Longitude = request.Longitude,
             Note = CleanText(request.Note),
             Subtotal = subtotal,
             // Chưa thu phí giao hàng nên ShippingFee là 0 và tổng tiền bằng tiền hàng.
@@ -177,6 +180,9 @@ public class OrderService
             ReceiverName = order.ReceiverName,
             ReceiverPhone = order.ReceiverPhone,
             ReceiverAddress = order.ReceiverAddress,
+            AddressDetail = order.AddressDetail,
+            Latitude = order.Latitude,
+            Longitude = order.Longitude,
             Note = order.Note,
             Subtotal = order.Subtotal,
             ShippingFee = order.ShippingFee,
@@ -287,7 +293,7 @@ public class OrderService
     }
 
     // Ô không bắt buộc mà chỉ gõ dấu cách thì coi như bỏ trống.
-    private static string? CleanText(string? text)
+    internal static string? CleanText(string? text)
     {
         return string.IsNullOrWhiteSpace(text) ? null : text.Trim();
     }

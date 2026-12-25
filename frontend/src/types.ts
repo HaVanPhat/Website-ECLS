@@ -43,11 +43,31 @@ export type ProductDetail = {
   variants: ProductVariant[]
 }
 
-// Chỉ có mã phân loại và số lượng, không có giá: backend tự tính tiền từ database.
-export type CreateOrderRequest = {
+// Một điểm trên bản đồ: vĩ độ và kinh độ.
+export type MapLocation = {
+  latitude: number
+  longitude: number
+}
+
+// Thông tin nhận hàng khách nhập, dùng cho cả sổ địa chỉ và đơn hàng.
+export type SaveAddressRequest = {
   receiverName: string
   receiverPhone: string
   receiverAddress: string
+  // Số nhà, tầng, phòng. Không bắt buộc.
+  addressDetail: string | null
+  // Vị trí ghim trên bản đồ, null khi khách chỉ gõ địa chỉ.
+  latitude: number | null
+  longitude: number | null
+}
+
+export type Address = SaveAddressRequest & {
+  id: number
+  isDefault: boolean
+}
+
+// Chỉ có mã phân loại và số lượng, không có giá: backend tự tính tiền từ database.
+export type CreateOrderRequest = SaveAddressRequest & {
   note: string
   items: { productVariantId: number; quantity: number }[]
 }
@@ -98,6 +118,7 @@ export type OrderDetail = {
   receiverName: string
   receiverPhone: string
   receiverAddress: string
+  addressDetail: string | null
   note: string | null
   subtotal: number
   shippingFee: number

@@ -21,6 +21,17 @@ public class Order
     [MaxLength(500)]
     public required string ReceiverAddress { get; set; }
 
+    // Số nhà, tầng, phòng... Để riêng vì bản đồ không có, và đổi ghim thì phần này không mất.
+    [MaxLength(200)]
+    public string? AddressDetail { get; set; }
+
+    // Vị trí ghim trên bản đồ, để trống khi khách chỉ gõ địa chỉ. 6 số lẻ là chính xác khoảng 10 cm.
+    [Precision(9, 6)]
+    public decimal? Latitude { get; set; }
+
+    [Precision(9, 6)]
+    public decimal? Longitude { get; set; }
+
     [MaxLength(500)]
     public string? Note { get; set; }
 

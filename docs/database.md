@@ -1,6 +1,6 @@
 # Thiết kế database
 
-> Trạng thái: đã chốt ngày 24/12/2026 (bản 3), dựa trên `docs/use-case.md` bản 5. Đã tạo database trên máy: EF Core tạo bảng từ code bằng migration.
+> Trạng thái: bản 6, cập nhật 25/12/2026: thêm bảng `CustomerAddresses`, thêm tọa độ và ghi chú địa chỉ vào `CustomerAddresses` và `Orders`. Dựa trên `docs/use-case.md` bản 11. Đã tạo database trên máy: EF Core tạo bảng từ code bằng migration.
 
 ## 1. Đọc trước khi xem bảng
 
@@ -120,6 +120,24 @@ Mỗi sản phẩm chỉ có một kiểu phân loại. Chưa hỗ trợ kết h
 
 **`RowVersion` để làm gì?** SQL Server tự đổi giá trị này mỗi khi dòng bị sửa. Ví dụ nhân viên mở form khi còn 10 gói, trong lúc đó khách mua 2, rồi nhân viên bấm lưu. Nếu không kiểm tra, số 10 cũ sẽ ghi đè lên số 8 đúng. Nhờ `RowVersion`, hệ thống biết dữ liệu vừa đổi và báo tải lại.
 
+### CustomerAddresses
+
+Sổ địa chỉ của khách. Mỗi dòng là một địa chỉ, một khách có thể có nhiều dòng.
+
+| Cột | Kiểu | Null | Ghi chú |
+|---|---|---|---|
+| Id | int | Không | PK |
+| CustomerId | int | Không | FK tới `AspNetUsers`, địa chỉ này của khách nào |
+| ReceiverName | nvarchar(100) | Không | Tên người nhận |
+| ReceiverPhone | nvarchar(20) | Không | Dùng chữ để không mất số 0 ở đầu |
+| ReceiverAddress | nvarchar(500) | Không | |
+| AddressDetail | nvarchar(200) | Có | Ghi chú địa chỉ: số nhà, tầng, phòng. Để riêng vì bản đồ không có phần này |
+| Latitude, Longitude | decimal(9,6) | Có | Vĩ độ và kinh độ của ghim trên bản đồ. Để trống khi khách chỉ gõ địa chỉ |
+| IsDefault | bit | Không | `1` là địa chỉ mặc định, được chọn sẵn khi đặt hàng |
+
+- **Mỗi khách có tối đa một địa chỉ mặc định.** Database chặn bằng unique index chỉ xét các dòng có `IsDefault = 1`.
+- **Đơn hàng không trỏ tới bảng này** mà chép lại tên, số điện thoại, địa chỉ, ghi chú địa chỉ và tọa độ. Nhờ vậy khách sửa hay xóa trong sổ thì đơn cũ vẫn giữ địa chỉ lúc đặt.
+
 ### Orders
 
 | Cột | Kiểu | Null | Ghi chú |
@@ -129,6 +147,8 @@ Mỗi sản phẩm chỉ có một kiểu phân loại. Chưa hỗ trợ kết h
 | ReceiverName | nvarchar(100) | Không | Người nhận, có thể khác người đặt |
 | ReceiverPhone | nvarchar(20) | Không | Dùng chữ để không mất số 0 ở đầu |
 | ReceiverAddress | nvarchar(500) | Không | |
+| AddressDetail | nvarchar(200) | Có | Ghi chú địa chỉ: số nhà, tầng, phòng. Để riêng vì bản đồ không có phần này |
+| Latitude, Longitude | decimal(9,6) | Có | Vĩ độ và kinh độ của ghim trên bản đồ. Để trống khi khách chỉ gõ địa chỉ |
 | Note | nvarchar(500) | Có | |
 | Subtotal | decimal(18,0) | Không | Tiền hàng. Báo cáo doanh thu cộng cột này |
 | ShippingFee | decimal(18,0) | Không | Phí giao hàng. Chưa làm phần này nên tạm thời luôn là 0 |
@@ -276,6 +296,7 @@ erDiagram
     AspNetUsers ||--o{ OrderStatusHistories : "đổi"
     Orders ||--|{ OrderItems : "gồm"
     AspNetUsers ||--o{ Orders : "đặt"
+    AspNetUsers ||--o{ CustomerAddresses : "lưu"
     AspNetUsers ||--o{ WorkTasks : "được giao"
     AspNetUsers ||--o{ WorkTasks : "tạo"
     AspNetUsers |o--o{ Conversations : "tạo"
@@ -325,12 +346,26 @@ erDiagram
         bit IsHidden
         rowversion RowVersion
     }
+    CustomerAddresses {
+        int Id PK
+        int CustomerId FK
+        nvarchar ReceiverName
+        nvarchar ReceiverPhone
+        nvarchar ReceiverAddress
+        nvarchar AddressDetail
+        decimal Latitude
+        decimal Longitude
+        bit IsDefault
+    }
     Orders {
         int Id PK
         int CustomerId FK
         nvarchar ReceiverName
         nvarchar ReceiverPhone
         nvarchar ReceiverAddress
+        nvarchar AddressDetail
+        decimal Latitude
+        decimal Longitude
         nvarchar Note
         decimal Subtotal
         decimal ShippingFee
@@ -396,6 +431,7 @@ Khi xóa dữ liệu:
 | Nhóm chat | Thành viên và tin nhắn bị xóa theo |
 | Danh mục còn sản phẩm | Bị chặn |
 | Sản phẩm hoặc phân loại đã có trong đơn | Bị chặn, chỉ ẩn được |
+| Địa chỉ trong sổ | Xóa hẳn, đơn cũ không bị ảnh hưởng |
 | Tài khoản, đơn hàng | Không có chức năng xóa |
 
 ## 7. Đối chiếu với use case
@@ -405,7 +441,9 @@ Khi xóa dữ liệu:
 | KH01, KH02, KH03 | `Products`, `ProductVariants`, `Categories` |
 | KH04, KH05 | `AspNetUsers`, `AspNetUserRoles` |
 | KH06 | Không cần bảng, giỏ lưu trên trình duyệt |
-| KH07 | Tạo `Orders`, `OrderItems`, `OrderStatusHistories`; trừ `ProductVariants.StockQuantity` |
+| KH07 | Tạo `Orders`, `OrderItems`, `OrderStatusHistories`; trừ `ProductVariants.StockQuantity`. Đọc `CustomerAddresses` để chọn địa chỉ |
+| KH13 | `CustomerAddresses`, lọc theo `CustomerId` |
+| KH14 | `Latitude`, `Longitude` của `CustomerAddresses` và `Orders` |
 | KH08, KH12 | `Orders`, `OrderItems`, lọc theo `CustomerId` |
 | KH09, NV03 | `Orders.Status`, `Orders.CancelReason`, `OrderStatusHistories`; cộng lại tồn kho theo `OrderItems` |
 | KH10 | `Products`, `ProductVariants`, `Categories`. Không lưu lịch sử chatbot |

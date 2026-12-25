@@ -76,7 +76,8 @@ export default function OrderDetailPage() {
           <p>Người nhận: {order.receiverName}</p>
           <p>Số điện thoại: {order.receiverPhone}</p>
           <p>Địa chỉ: {order.receiverAddress}</p>
-          {order.note && <p>Ghi chú: {order.note}</p>}
+          {order.addressDetail && <p>Ghi chú địa chỉ: {order.addressDetail}</p>}
+          {order.note && <p>Ghi chú đơn hàng: {order.note}</p>}
           <p>Thanh toán bằng tiền mặt khi nhận hàng (COD).</p>
         </section>
       </div>

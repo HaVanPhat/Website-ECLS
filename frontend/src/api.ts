@@ -1,12 +1,15 @@
 import { useAuthStore } from './authStore.ts'
 import type {
+  Address,
   Category,
   CreateOrderRequest,
   LoginResponse,
+  MapLocation,
   OrderDetail,
   OrderPage,
   ProductDetail,
   ProductPage,
+  SaveAddressRequest,
   User,
 } from './types.ts'
 
@@ -75,12 +78,16 @@ function getJson(url: string) {
   return sendRequest(url, 'Không tải được dữ liệu. Vui lòng thử lại sau.')
 }
 
-function postJson(url: string, body: object) {
+function sendJson(method: 'POST' | 'PUT', url: string, body: object) {
   return sendRequest(url, 'Không gửi được thông tin. Vui lòng thử lại sau.', {
-    method: 'POST',
+    method,
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(body),
   })
+}
+
+function postJson(url: string, body: object) {
+  return sendJson('POST', url, body)
 }
 
 export function getCategories(): Promise<Category[]> {
@@ -122,4 +129,34 @@ export function getOrder(id: string): Promise<OrderDetail> {
 
 export function cancelOrder(id: number, reason: string): Promise<null> {
   return postJson(`/api/orders/${id}/cancel`, { reason })
+}
+
+export function getAddresses(): Promise<Address[]> {
+  return getJson('/api/addresses')
+}
+
+export function createAddress(request: SaveAddressRequest): Promise<null> {
+  return postJson('/api/addresses', request)
+}
+
+export function updateAddress(id: number, request: SaveAddressRequest): Promise<null> {
+  return sendJson('PUT', `/api/addresses/${id}`, request)
+}
+
+export function setDefaultAddress(id: number): Promise<null> {
+  return sendRequest(`/api/addresses/${id}/default`, 'Không đổi được địa chỉ mặc định.', { method: 'PUT' })
+}
+
+// address là null khi không tìm được địa chỉ ở vị trí đó.
+export function getAddressAt({ latitude, longitude }: MapLocation): Promise<{ address: string | null }> {
+  return getJson(`/api/geocoding/reverse?latitude=${latitude}&longitude=${longitude}`)
+}
+
+// location là null khi không tìm được địa chỉ này trên bản đồ.
+export function findLocation(address: string): Promise<{ location: MapLocation | null }> {
+  return getJson(`/api/geocoding/search?${new URLSearchParams({ address })}`)
+}
+
+export function deleteAddress(id: number): Promise<null> {
+  return sendRequest(`/api/addresses/${id}`, 'Không xóa được địa chỉ.', { method: 'DELETE' })
 }

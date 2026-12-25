@@ -1,6 +1,6 @@
 # Danh sách use case
 
-> Trạng thái: bản 6, cập nhật 25/12/2026 theo quy định mới về hủy đơn của khách. Dùng để thiết kế database. Các quyết định ở mục 7 đều đã chốt.
+> Trạng thái: bản 11, cập nhật 25/12/2026: thêm sổ địa chỉ (KH13) và chọn vị trí trên bản đồ (KH14). Dùng để thiết kế database. Các quyết định ở mục 7 đều đã chốt.
 
 **Use case** là một việc mà người dùng làm được trên hệ thống để đạt một mục đích, ví dụ "Đặt hàng". Nó mô tả người dùng làm gì, chưa nói tới code hay bảng dữ liệu.
 
@@ -30,6 +30,8 @@ Quản trị viên làm được mọi việc của Nhân viên. Mục 3 áp d�
 | KH10 | Hỏi chatbot về sản phẩm | Không | Nhận gợi ý sản phẩm, giá và tồn kho lấy từ database |
 | KH11 | Hỏi chatbot câu hỏi thường gặp | Không | Hỏi về cách đặt hàng, thanh toán, giao hàng |
 | KH12 | Tra cứu đơn hàng qua chatbot | Có | Chỉ xem được đơn của chính mình |
+| KH13 | Quản lý sổ địa chỉ | Có | Thêm, sửa, xóa địa chỉ nhận hàng, kèm ghi chú số nhà, tầng, phòng, và chọn địa chỉ mặc định. Chỉ thấy sổ của chính mình |
+| KH14 | Chọn vị trí trên bản đồ | Có | Mở cửa sổ bản đồ, ghim hoặc lấy vị trí hiện tại, bấm OK thì địa chỉ tự điền |
 
 Chatbot không đặt hàng và không thêm sản phẩm vào giỏ.
 
@@ -84,7 +86,7 @@ Cần có QT02 vì nhân viên không thể tự đăng ký.
 **Các bước:**
 1. Khách mở trang đặt hàng.
 2. Hệ thống hiện sản phẩm, phân loại và tổng tiền theo giá hiện tại trong database.
-3. Khách nhập tên người nhận, số điện thoại, địa chỉ, ghi chú (nếu có) rồi bấm "Đặt hàng".
+3. Khách chọn một địa chỉ trong sổ (địa chỉ mặc định được chọn sẵn) hoặc nhập địa chỉ mới, thêm ghi chú (nếu có) rồi bấm "Đặt hàng". Địa chỉ mới được lưu vào sổ nếu khách để tích "Lưu vào sổ địa chỉ".
 4. Hệ thống kiểm tra lại dữ liệu và tồn kho, rồi tự tính tổng tiền.
 5. Hệ thống tạo đơn "Chờ xác nhận", lưu giá lúc mua, trừ tồn kho.
 6. Hệ thống hiện mã đơn và xóa giỏ hàng.
@@ -131,6 +133,26 @@ Cần có QT02 vì nhân viên không thể tự đăng ký.
 
 Tên, số điện thoại và địa chỉ của khách không được gửi cho dịch vụ AI.
 
+### KH14. Chọn vị trí trên bản đồ
+
+Form địa chỉ và trang đặt hàng có ô địa chỉ, 2 nút lấy vị trí và ô ghi chú địa chỉ. Bản đồ nằm trong cửa sổ riêng.
+
+1. Khách bấm "Lấy vị trí hiện tại" hoặc "Lấy vị trí từ bản đồ". Cả hai mở cùng một cửa sổ bản đồ.
+2. Nút thứ nhất ghim ở vị trí hiện tại. Nút thứ hai hiện ghim đang có. Chưa có ghim mà đã gõ địa chỉ thì tìm chỗ đó trên bản đồ.
+3. Khách bấm vào bản đồ hoặc kéo ghim để chỉnh. Cửa sổ hiện địa chỉ của ghim để xem trước.
+4. Khách bấm "OK": địa chỉ tự điền vào form và cửa sổ đóng. Bấm "Thoát" hoặc phím Esc thì form giữ nguyên.
+5. Khách ghi số nhà, tầng, phòng vào ô ghi chú nếu cần. Ô này không bắt buộc và không làm đổi ghim.
+6. Khách lưu hoặc đặt hàng. Tọa độ và ghi chú được lưu cùng địa chỉ, nhân viên xem được trong đơn.
+
+Backend chỉ gửi tọa độ hoặc địa chỉ khách gõ cho Nominatim (dịch vụ của OpenStreetMap), không gửi tên, số điện thoại hay ghi chú địa chỉ. Dịch vụ này không cho gửi dữ liệu cá nhân, nên bản demo chỉ dùng địa chỉ mẫu.
+
+**Trường hợp khác:**
+- Khách chỉ gõ địa chỉ, không mở bản đồ: vẫn lưu được, không có tọa độ.
+- Đã ghim rồi mà thêm chữ vào trước hoặc sau địa chỉ: ghim giữ nguyên. Gõ địa chỉ khác: bỏ ghim cũ, lần mở bản đồ sau sẽ tìm theo địa chỉ mới.
+- Không cho phép định vị: khách vẫn bấm vào bản đồ để ghim được.
+- Ghim xong mà không tìm được địa chỉ, hoặc dịch vụ lỗi: khách bấm OK để giữ ghim rồi tự gõ. Địa chỉ luôn phải có chữ.
+- Địa chỉ trên bản đồ ghi đè chữ khách đã gõ: khách bấm "Dùng lại địa chỉ đã gõ" để lấy lại.
+
 ### NV09 đến NV12, QT05. Chat nội bộ
 
 Có 3 loại cuộc trò chuyện, đều chỉ gửi tin nhắn văn bản:
@@ -176,4 +198,4 @@ Có 3 loại cuộc trò chuyện, đều chỉ gửi tin nhắn văn bản:
 
 ## 8. Không làm trong bản thực tập
 
-Nhiều người bán, thanh toán online, phí giao hàng, mã giảm giá, đánh giá sản phẩm, quên mật khẩu qua email, sổ địa chỉ, gửi file hoặc gọi thoại trong chat, sửa hoặc xóa từng tin nhắn, Gantt, chấm công.
+Nhiều người bán, thanh toán online, phí giao hàng, mã giảm giá, đánh giá sản phẩm, quên mật khẩu qua email, gửi file hoặc gọi thoại trong chat, sửa hoặc xóa từng tin nhắn, Gantt, chấm công.

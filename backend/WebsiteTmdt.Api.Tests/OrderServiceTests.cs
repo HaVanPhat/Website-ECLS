@@ -35,6 +35,37 @@ public class OrderServiceTests
     }
 
     [Fact]
+    public async Task Create_SavesPinnedLocation()
+    {
+        var customerId = await _database.AddUserAsync();
+        var request = CreateRequest((await _database.AddVariantAsync(), 1));
+        request.Latitude = 21.594212m;
+        request.Longitude = 105.848234m;
+
+        await using var db = _database.CreateContext();
+        var (orderId, _) = await new OrderService(db).CreateAsync(customerId, request);
+
+        var order = await GetOrderAsync(customerId, orderId!.Value);
+        Assert.Equal(21.594212m, order.Latitude);
+        Assert.Equal(105.848234m, order.Longitude);
+    }
+
+    [Fact]
+    public async Task Create_SavesAddressDetail()
+    {
+        var customerId = await _database.AddUserAsync();
+        var request = CreateRequest((await _database.AddVariantAsync(), 1));
+        request.AddressDetail = " Tầng 2, phòng 201 ";
+
+        await using var db = _database.CreateContext();
+        var (orderId, _) = await new OrderService(db).CreateAsync(customerId, request);
+
+        Assert.Equal("Tầng 2, phòng 201", (await GetOrderAsync(customerId, orderId!.Value)).AddressDetail);
+        // Nhân viên cũng thấy để giao đúng chỗ.
+        Assert.Equal("Tầng 2, phòng 201", (await new OrderManagementService(db, new OrderService(db)).GetByIdAsync(orderId.Value))!.AddressDetail);
+    }
+
+    [Fact]
     public async Task Create_KeepsPriceAtPurchaseTime()
     {
         var customerId = await _database.AddUserAsync();
