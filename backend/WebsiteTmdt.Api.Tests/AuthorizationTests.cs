@@ -1,0 +1,114 @@
+using System.Net;
+using System.Net.Http.Headers;
+using WebsiteTmdt.Api.Models;
+
+namespace WebsiteTmdt.Api.Tests;
+
+// Test phân quyền: ai gọi được API nào.
+// 401 là chưa đăng nhập, 403 là đã đăng nhập nhưng không đúng vai trò.
+[Collection(nameof(DatabaseCollection))]
+public class AuthorizationTests : IClassFixture<ApiFactory>
+{
+    private readonly ApiFactory _factory;
+
+    public AuthorizationTests(ApiFactory factory)
+    {
+        _factory = factory;
+    }
+
+    // Thêm API mới cần đăng nhập thì thêm một dòng vào danh sách tương ứng.
+    public static TheoryData<string, string> StaffEndpoints => new()
+    {
+        { "POST", "/api/categories" },
+        { "PUT", "/api/categories/1" },
+        { "DELETE", "/api/categories/1" },
+        { "GET", "/api/admin/products" },
+        { "GET", "/api/admin/products/1" },
+        { "POST", "/api/admin/products" },
+        { "PUT", "/api/admin/products/1" },
+        { "POST", "/api/admin/products/1/variants" },
+        { "PUT", "/api/admin/products/1/variants/1" },
+        { "GET", "/api/admin/orders" },
+        { "GET", "/api/admin/orders/1" },
+        { "PUT", "/api/admin/orders/1/status" },
+        { "POST", "/api/admin/orders/1/cancel" }
+    };
+
+    public static TheoryData<string, string> CustomerEndpoints => new()
+    {
+        { "GET", "/api/orders" },
+        { "GET", "/api/orders/1" },
+        { "POST", "/api/orders" },
+        { "POST", "/api/orders/1/cancel" }
+    };
+
+    [Theory]
+    [InlineData("/api/categories")]
+    [InlineData("/api/products")]
+    public async Task PublicEndpoint_WithoutLogin_IsAllowed(string url)
+    {
+        Assert.Equal(HttpStatusCode.OK, await SendAsync(_factory.CreateClient(), "GET", url));
+    }
+
+    [Theory]
+    [MemberData(nameof(StaffEndpoints))]
+    [MemberData(nameof(CustomerEndpoints))]
+    public async Task ProtectedEndpoint_WithoutLogin_Returns401(string method, string url)
+    {
+        Assert.Equal(HttpStatusCode.Unauthorized, await SendAsync(_factory.CreateClient(), method, url));
+    }
+
+    [Theory]
+    [MemberData(nameof(StaffEndpoints))]
+    public async Task StaffEndpoint_AsCustomer_Returns403(string method, string url)
+    {
+        var client = await _factory.CreateClientWithRolesAsync(AppRoles.Customer);
+        Assert.Equal(HttpStatusCode.Forbidden, await SendAsync(client, method, url));
+    }
+
+    [Theory]
+    [MemberData(nameof(CustomerEndpoints))]
+    public async Task CustomerEndpoint_AsStaff_Returns403(string method, string url)
+    {
+        var client = await _factory.CreateClientWithRolesAsync(AppRoles.Staff);
+        Assert.Equal(HttpStatusCode.Forbidden, await SendAsync(client, method, url));
+    }
+
+    // Phải có phần này: nếu API chặn tất cả mọi người thì các test 401, 403 ở trên vẫn đạt.
+    [Fact]
+    public async Task CorrectRole_IsAllowed()
+    {
+        var customer = await _factory.CreateClientWithRolesAsync(AppRoles.Customer);
+        var staff = await _factory.CreateClientWithRolesAsync(AppRoles.Staff);
+        var admin = await _factory.CreateClientWithRolesAsync(AppRoles.Staff, AppRoles.Admin);
+
+        Assert.Equal(HttpStatusCode.OK, await SendAsync(customer, "GET", "/api/orders"));
+        Assert.Equal(HttpStatusCode.OK, await SendAsync(staff, "GET", "/api/admin/orders"));
+        Assert.Equal(HttpStatusCode.OK, await SendAsync(staff, "GET", "/api/admin/products"));
+        Assert.Equal(HttpStatusCode.OK, await SendAsync(admin, "GET", "/api/admin/orders"));
+    }
+
+    // Vé có ba phần cách nhau bằng dấu chấm, phần cuối là chữ ký.
+    // Ở đây ghép nội dung vé của nhân viên với chữ ký của khách, giống một vé bị sửa.
+    [Fact]
+    public async Task TokenWithWrongSignature_Returns401()
+    {
+        var staff = await _factory.CreateClientWithRolesAsync(AppRoles.Staff);
+        var customer = await _factory.CreateClientWithRolesAsync(AppRoles.Customer);
+        var staffToken = staff.DefaultRequestHeaders.Authorization!.Parameter!.Split('.');
+        var customerToken = customer.DefaultRequestHeaders.Authorization!.Parameter!.Split('.');
+
+        var client = _factory.CreateClient();
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue(
+            "Bearer", $"{staffToken[0]}.{staffToken[1]}.{customerToken[2]}");
+
+        Assert.Equal(HttpStatusCode.Unauthorized, await SendAsync(client, "GET", "/api/admin/orders"));
+    }
+
+    private static async Task<HttpStatusCode> SendAsync(HttpClient client, string method, string url)
+    {
+        using var request = new HttpRequestMessage(new HttpMethod(method), url);
+        using var response = await client.SendAsync(request);
+        return response.StatusCode;
+    }
+}

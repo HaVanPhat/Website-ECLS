@@ -9,7 +9,7 @@ namespace WebsiteTmdt.Api.Tests;
 public class TestDatabase : IAsyncLifetime
 {
     // Biến môi trường để sau này GitHub Actions dùng được SQL Server khác mà không phải sửa code.
-    private static readonly string ConnectionString =
+    public static readonly string ConnectionString =
         Environment.GetEnvironmentVariable("TEST_DB_CONNECTION")
         ?? "Server=localhost;Database=WebsiteTmdtTestDb;Trusted_Connection=True;TrustServerCertificate=True";
 
