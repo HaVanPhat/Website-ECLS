@@ -1,11 +1,14 @@
 import { Link, useLocation } from 'react-router'
 import { useAuthStore } from '../authStore.ts'
+import { useCartStore } from '../cartStore.ts'
 import CategoryNav from './CategoryNav.tsx'
 import SearchBox from './SearchBox.tsx'
 
 export default function Header() {
   const session = useAuthStore((state) => state.session)
   const logout = useAuthStore((state) => state.logout)
+  // Số món khác nhau trong giỏ, không phải tổng số lượng.
+  const cartCount = useCartStore((state) => state.items.length)
   const location = useLocation()
 
   // Nhớ trang đang xem để đăng nhập xong thì quay lại đúng trang đó.
@@ -27,15 +30,12 @@ export default function Header() {
           </div>
 
           <div className="ml-auto flex items-center gap-2 text-sm md:text-base">
-            {/* Giữ chỗ, làm thật cùng chức năng giỏ hàng. */}
-            <button
-              type="button"
-              disabled
-              title="Sắp có"
-              className="rounded-md border border-brand px-2 py-2 md:px-3 text-brand-dark disabled:opacity-60"
+            <Link
+              to="/cart"
+              className="rounded-md border border-brand px-2 py-2 text-brand-dark hover:bg-brand-light md:px-3"
             >
-              Giỏ hàng
-            </button>
+              Giỏ hàng{cartCount > 0 && ` (${cartCount})`}
+            </Link>
             {session ? (
               <>
                 {/* Tên dài thì cắt bớt để không vỡ hàng trên điện thoại. */}

@@ -43,6 +43,21 @@ export type ProductDetail = {
   variants: ProductVariant[]
 }
 
+// Chỉ có mã phân loại và số lượng, không có giá: backend tự tính tiền từ database.
+export type CreateOrderRequest = {
+  receiverName: string
+  receiverPhone: string
+  receiverAddress: string
+  note: string
+  items: { productVariantId: number; quantity: number }[]
+}
+
+// API trả về cả đơn hàng, ở đây chỉ khai báo phần đang dùng.
+export type CreatedOrder = {
+  id: number
+  totalAmount: number
+}
+
 export type User = {
   id: number
   fullName: string

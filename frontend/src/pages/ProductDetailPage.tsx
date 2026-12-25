@@ -2,7 +2,9 @@ import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Link, useParams } from 'react-router'
 import { getProduct } from '../api.ts'
+import { useCartStore } from '../cartStore.ts'
 import ProductImage from '../components/ProductImage.tsx'
+import QuantityInput from '../components/QuantityInput.tsx'
 import { formatPrice } from '../format.ts'
 
 export default function ProductDetailPage() {
@@ -10,6 +12,10 @@ export default function ProductDetailPage() {
   const { id = '' } = useParams()
   // null nghĩa là khách chưa bấm chọn phân loại nào.
   const [selectedVariantId, setSelectedVariantId] = useState<number | null>(null)
+  const [quantity, setQuantity] = useState(1)
+  const [justAdded, setJustAdded] = useState(false)
+  const cartItems = useCartStore((state) => state.items)
+  const addItem = useCartStore((state) => state.addItem)
   const productQuery = useQuery({ queryKey: ['product', id], queryFn: () => getProduct(id) })
 
   if (productQuery.isPending) return <p>Đang tải sản phẩm...</p>
@@ -34,6 +40,21 @@ export default function ProductDetailPage() {
     product.variants.find((variant) => variant.stockQuantity > 0) ??
     product.variants[0]
   const inStock = selectedVariant.stockQuantity > 0
+  // Trừ phần đã nằm trong giỏ, để khách không thêm quá số hàng còn lại.
+  const quantityInCart = cartItems.find((item) => item.variantId === selectedVariant.id)?.quantity ?? 0
+  const maxQuantity = selectedVariant.stockQuantity - quantityInCart
+
+  function selectVariant(variantId: number) {
+    setSelectedVariantId(variantId)
+    setQuantity(1)
+    setJustAdded(false)
+  }
+
+  function addToCart() {
+    addItem({ productId: product.id, variantId: selectedVariant.id, quantity })
+    setQuantity(1)
+    setJustAdded(true)
+  }
 
   return (
     <>
@@ -62,7 +83,7 @@ export default function ProductDetailPage() {
                   key={variant.id}
                   type="button"
                   aria-pressed={isSelected}
-                  onClick={() => setSelectedVariantId(variant.id)}
+                  onClick={() => selectVariant(variant.id)}
                   className={`cursor-pointer rounded-md border px-4 py-2 ${isSelected ? 'border-brand bg-brand-light font-semibold text-brand-dark' : 'border-gray-300 hover:border-brand'}`}
                 >
                   {variant.name}
@@ -75,15 +96,35 @@ export default function ProductDetailPage() {
             {inStock ? `Còn ${selectedVariant.stockQuantity} ${product.unit}` : 'Hết hàng'}
           </p>
 
-          {/* Giữ chỗ, làm thật cùng chức năng giỏ hàng. */}
+          {maxQuantity > 0 && (
+            <div className="mt-4 flex items-center gap-3">
+              <span className="font-medium">Số lượng</span>
+              <QuantityInput quantity={quantity} max={maxQuantity} onChange={setQuantity} />
+            </div>
+          )}
+          {inStock && maxQuantity <= 0 && (
+            <p className="mt-4 text-gray-700">Giỏ hàng của bạn đã có hết số hàng còn lại.</p>
+          )}
+
           <button
             type="button"
-            disabled
-            title="Sắp có"
-            className="mt-4 w-full rounded-md bg-brand px-6 py-3 font-medium text-white disabled:opacity-60"
+            disabled={quantity > maxQuantity}
+            onClick={addToCart}
+            className="mt-4 w-full cursor-pointer rounded-md bg-brand px-6 py-3 font-medium text-white hover:bg-brand-dark disabled:cursor-default disabled:opacity-60"
           >
             Thêm vào giỏ
           </button>
+          {/* role="status" để trình đọc màn hình đọc câu báo này khi nó hiện ra. */}
+          <p role="status" className="mt-2">
+            {justAdded && (
+              <>
+                Đã thêm vào giỏ.{' '}
+                <Link to="/cart" className="text-brand-dark underline">
+                  Xem giỏ hàng
+                </Link>
+              </>
+            )}
+          </p>
 
           {product.description && (
             <>
