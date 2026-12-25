@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -59,9 +60,14 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
 builder.Services.AddScoped<CategoryService>();
 builder.Services.AddScoped<ProductService>();
 builder.Services.AddScoped<ProductManagementService>();
+builder.Services.AddScoped<OrderService>();
+builder.Services.AddScoped<OrderManagementService>();
 builder.Services.AddScoped<AuthService>();
 
-builder.Services.AddControllers();
+// Trả trạng thái đơn bằng chữ ("Pending") thay vì số, để frontend dễ đọc.
+builder.Services.AddControllers()
+    .AddJsonOptions(options =>
+        options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
 // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
 builder.Services.AddOpenApi(options =>
     // Khai báo API dùng vé JWT, nhờ vậy Swagger hiện nút Authorize để dán vé vào.
