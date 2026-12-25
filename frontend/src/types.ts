@@ -43,11 +43,20 @@ export type ProductDetail = {
   variants: ProductVariant[]
 }
 
-// Chỉ có mã phân loại và số lượng, không có giá: backend tự tính tiền từ database.
-export type CreateOrderRequest = {
+// Thông tin nhận hàng khách nhập, dùng cho cả sổ địa chỉ và đơn hàng.
+export type SaveAddressRequest = {
   receiverName: string
   receiverPhone: string
   receiverAddress: string
+}
+
+export type Address = SaveAddressRequest & {
+  id: number
+  isDefault: boolean
+}
+
+// Chỉ có mã phân loại và số lượng, không có giá: backend tự tính tiền từ database.
+export type CreateOrderRequest = SaveAddressRequest & {
   note: string
   items: { productVariantId: number; quantity: number }[]
 }

@@ -29,31 +29,39 @@ export default function Header() {
             <SearchBox />
           </div>
 
-          <div className="ml-auto flex items-center gap-2 text-sm whitespace-nowrap md:text-base">
+          <div className="ml-auto flex flex-wrap items-center justify-end gap-2 text-sm whitespace-nowrap md:text-base">
             <Link
               to="/cart"
-              className="rounded-md border border-brand px-2 py-2 text-brand-dark hover:bg-brand-light md:px-3"
+              className="rounded-md border border-brand px-2 py-2 text-brand-dark hover:bg-brand-light"
             >
               Giỏ hàng{cartCount > 0 && ` (${cartCount})`}
             </Link>
             {session?.user.roles.includes('Customer') && (
-              <Link
-                to="/orders"
-                className="rounded-md border border-brand px-2 py-2 text-brand-dark hover:bg-brand-light md:px-3"
-              >
-                Đơn hàng
-              </Link>
+              <>
+                <Link
+                  to="/orders"
+                  className="rounded-md border border-brand px-2 py-2 text-brand-dark hover:bg-brand-light"
+                >
+                  Đơn hàng
+                </Link>
+                <Link
+                  to="/addresses"
+                  className="rounded-md border border-brand px-2 py-2 text-brand-dark hover:bg-brand-light"
+                >
+                  Địa chỉ
+                </Link>
+              </>
             )}
             {session ? (
               <>
                 {/* Điện thoại không đủ chỗ nên ẩn tên. Màn hình lớn thì tên dài được cắt bớt. */}
-                <span title={session.user.fullName} className="hidden max-w-40 truncate font-medium md:inline">
+                <span title={session.user.fullName} className="hidden max-w-28 truncate font-medium md:inline">
                   {session.user.fullName}
                 </span>
                 <button
                   type="button"
                   onClick={logout}
-                  className="cursor-pointer rounded-md bg-brand px-2 py-2 text-white hover:bg-brand-dark md:px-3"
+                  className="cursor-pointer rounded-md bg-brand px-2 py-2 text-white hover:bg-brand-dark"
                 >
                   Đăng xuất
                 </button>
@@ -62,7 +70,7 @@ export default function Header() {
               <Link
                 to="/login"
                 state={loginState}
-                className="rounded-md bg-brand px-2 py-2 text-white hover:bg-brand-dark md:px-3"
+                className="rounded-md bg-brand px-2 py-2 text-white hover:bg-brand-dark"
               >
                 Đăng nhập
               </Link>

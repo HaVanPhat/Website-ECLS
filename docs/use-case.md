@@ -1,6 +1,6 @@
 # Danh sách use case
 
-> Trạng thái: bản 6, cập nhật 25/12/2026 theo quy định mới về hủy đơn của khách. Dùng để thiết kế database. Các quyết định ở mục 7 đều đã chốt.
+> Trạng thái: bản 7, cập nhật 25/12/2026: thêm sổ địa chỉ (KH13). Dùng để thiết kế database. Các quyết định ở mục 7 đều đã chốt.
 
 **Use case** là một việc mà người dùng làm được trên hệ thống để đạt một mục đích, ví dụ "Đặt hàng". Nó mô tả người dùng làm gì, chưa nói tới code hay bảng dữ liệu.
 
@@ -30,6 +30,7 @@ Quản trị viên làm được mọi việc của Nhân viên. Mục 3 áp d�
 | KH10 | Hỏi chatbot về sản phẩm | Không | Nhận gợi ý sản phẩm, giá và tồn kho lấy từ database |
 | KH11 | Hỏi chatbot câu hỏi thường gặp | Không | Hỏi về cách đặt hàng, thanh toán, giao hàng |
 | KH12 | Tra cứu đơn hàng qua chatbot | Có | Chỉ xem được đơn của chính mình |
+| KH13 | Quản lý sổ địa chỉ | Có | Thêm, sửa, xóa địa chỉ nhận hàng và chọn địa chỉ mặc định. Chỉ thấy sổ của chính mình |
 
 Chatbot không đặt hàng và không thêm sản phẩm vào giỏ.
 
@@ -84,7 +85,7 @@ Cần có QT02 vì nhân viên không thể tự đăng ký.
 **Các bước:**
 1. Khách mở trang đặt hàng.
 2. Hệ thống hiện sản phẩm, phân loại và tổng tiền theo giá hiện tại trong database.
-3. Khách nhập tên người nhận, số điện thoại, địa chỉ, ghi chú (nếu có) rồi bấm "Đặt hàng".
+3. Khách chọn một địa chỉ trong sổ (địa chỉ mặc định được chọn sẵn) hoặc nhập địa chỉ mới, thêm ghi chú (nếu có) rồi bấm "Đặt hàng". Địa chỉ mới được lưu vào sổ nếu khách để tích "Lưu vào sổ địa chỉ".
 4. Hệ thống kiểm tra lại dữ liệu và tồn kho, rồi tự tính tổng tiền.
 5. Hệ thống tạo đơn "Chờ xác nhận", lưu giá lúc mua, trừ tồn kho.
 6. Hệ thống hiện mã đơn và xóa giỏ hàng.
@@ -176,4 +177,4 @@ Có 3 loại cuộc trò chuyện, đều chỉ gửi tin nhắn văn bản:
 
 ## 8. Không làm trong bản thực tập
 
-Nhiều người bán, thanh toán online, phí giao hàng, mã giảm giá, đánh giá sản phẩm, quên mật khẩu qua email, sổ địa chỉ, gửi file hoặc gọi thoại trong chat, sửa hoặc xóa từng tin nhắn, Gantt, chấm công.
+Nhiều người bán, thanh toán online, phí giao hàng, mã giảm giá, đánh giá sản phẩm, quên mật khẩu qua email, gửi file hoặc gọi thoại trong chat, sửa hoặc xóa từng tin nhắn, Gantt, chấm công.

@@ -17,6 +17,7 @@ public class AppDbContext : IdentityDbContext<AppUser, IdentityRole<int>, int>
     public DbSet<Category> Categories { get; set; }
     public DbSet<Product> Products { get; set; }
     public DbSet<ProductVariant> ProductVariants { get; set; }
+    public DbSet<CustomerAddress> CustomerAddresses { get; set; }
     public DbSet<Order> Orders { get; set; }
     public DbSet<OrderItem> OrderItems { get; set; }
     public DbSet<OrderStatusHistory> OrderStatusHistories { get; set; }
@@ -62,6 +63,22 @@ public class AppDbContext : IdentityDbContext<AppUser, IdentityRole<int>, int>
             t.HasCheckConstraint("CK_ProductVariants_Price", "[Price] >= 0");
             t.HasCheckConstraint("CK_ProductVariants_StockQuantity", "[StockQuantity] >= 0");
         });
+
+        // Sổ địa chỉ. Tài khoản chỉ bị khóa, không bị xóa, nên khóa ngoại là Restrict.
+        modelBuilder.Entity<CustomerAddress>()
+            .HasOne(a => a.Customer)
+            .WithMany()
+            .HasForeignKey(a => a.CustomerId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        // Chỉ xét các dòng mặc định, nên mỗi khách có tối đa một địa chỉ mặc định.
+        modelBuilder.Entity<CustomerAddress>()
+            .HasIndex(a => a.CustomerId, "IX_CustomerAddresses_CustomerId_Default")
+            .IsUnique()
+            .HasFilter("[IsDefault] = 1");
+
+        // Index thường để tìm nhanh mọi địa chỉ của một khách.
+        modelBuilder.Entity<CustomerAddress>().HasIndex(a => a.CustomerId);
 
         // Đơn hàng: mọi khóa ngoại đều Restrict để không mất lịch sử mua bán.
         modelBuilder.Entity<Order>()
