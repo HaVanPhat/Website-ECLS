@@ -1,3 +1,5 @@
+import type { OrderItemSummary } from './types.ts'
+
 // 50000 thành "50.000 đ".
 export function formatPrice(price: number) {
   return `${price.toLocaleString('vi-VN')} đ`
@@ -6,6 +8,12 @@ export function formatPrice(price: number) {
 export function formatPriceRange(minPrice: number, maxPrice: number) {
   if (minPrice === maxPrice) return formatPrice(minPrice)
   return `${formatPrice(minPrice)} - ${formatPrice(maxPrice)}`
+}
+
+// Ví dụ "2 gói Chè xanh, 100g". Sản phẩm không chia loại thì bỏ chữ "Mặc định" cho gọn.
+export function formatOrderItem(item: OrderItemSummary) {
+  const name = `${item.quantity} ${item.unit} ${item.productName}`
+  return item.variantName === 'Mặc định' ? name : `${name}, ${item.variantName}`
 }
 
 // Backend gửi giờ UTC, trình duyệt tự đổi sang giờ trên máy khách. Ví dụ "14:30 25/12/2026".

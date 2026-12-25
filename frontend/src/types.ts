@@ -55,12 +55,20 @@ export type CreateOrderRequest = {
 // Chỉ nhận đúng 5 chữ này, gõ sai thì TypeScript báo lỗi ngay.
 export type OrderStatus = 'Pending' | 'Confirmed' | 'Shipping' | 'Completed' | 'Cancelled'
 
+// Một món trong danh sách đơn, chỉ đủ để hiện "2 gói Chè xanh, 100g".
+export type OrderItemSummary = {
+  productName: string
+  variantName: string
+  unit: string
+  quantity: number
+}
+
 export type OrderListItem = {
   id: number
   status: OrderStatus
   totalAmount: number
   createdAt: string
-  totalQuantity: number
+  items: OrderItemSummary[]
 }
 
 export type OrderPage = {

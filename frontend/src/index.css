@@ -1,8 +1,14 @@
+/* Font Be Vietnam Pro nằm sẵn trong web, nên máy nào cũng thấy giống nhau và đủ dấu tiếng Việt.
+   Mỗi dòng là một độ đậm: thường, medium, semibold, bold. */
+@import '@fontsource/be-vietnam-pro/400.css';
+@import '@fontsource/be-vietnam-pro/500.css';
+@import '@fontsource/be-vietnam-pro/600.css';
+@import '@fontsource/be-vietnam-pro/700.css';
 @import 'tailwindcss';
 
 /* Màu lấy theo logo. Khai báo ở đây rồi dùng thành class, ví dụ bg-brand, text-brand-dark. */
 @theme {
-  --font-sans: Roboto, 'Segoe UI', system-ui, sans-serif;
+  --font-sans: 'Be Vietnam Pro', 'Segoe UI', sans-serif;
   --color-brand: #00469f;
   --color-brand-dark: #00357a;
   --color-brand-light: #eff4fb;

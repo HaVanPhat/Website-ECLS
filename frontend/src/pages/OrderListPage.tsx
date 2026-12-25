@@ -4,7 +4,10 @@ import { getOrders } from '../api.ts'
 import { useAuthStore } from '../authStore.ts'
 import OrderStatusBadge from '../components/OrderStatusBadge.tsx'
 import Pagination from '../components/Pagination.tsx'
-import { formatDateTime, formatPrice } from '../format.ts'
+import { formatDateTime, formatOrderItem, formatPrice } from '../format.ts'
+
+// Đơn nhiều món chỉ hiện vài món đầu cho gọn, xem đủ ở trang chi tiết.
+const maxVisibleItems = 2
 
 export default function OrderListPage() {
   const session = useAuthStore((state) => state.session)
@@ -52,10 +55,15 @@ export default function OrderListPage() {
                   className="flex flex-wrap items-center justify-between gap-3 rounded-lg bg-white p-4 shadow-sm hover:shadow-md"
                 >
                   <div>
-                    <p className="font-semibold">Đơn #{order.id}</p>
-                    <p className="text-sm text-gray-600">
-                      Đặt lúc {formatDateTime(order.createdAt)}, số lượng {order.totalQuantity}
-                    </p>
+                    {order.items.slice(0, maxVisibleItems).map((item) => (
+                      <p key={`${item.productName} ${item.variantName}`} className="font-semibold">
+                        {formatOrderItem(item)}
+                      </p>
+                    ))}
+                    {order.items.length > maxVisibleItems && (
+                      <p>và {order.items.length - maxVisibleItems} món khác</p>
+                    )}
+                    <p className="mt-1 text-sm text-gray-600">Đặt lúc {formatDateTime(order.createdAt)}</p>
                   </div>
                   <div className="flex items-center gap-4">
                     <OrderStatusBadge status={order.status} />

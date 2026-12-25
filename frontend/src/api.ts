@@ -20,6 +20,12 @@ export class ApiError extends Error {
   }
 }
 
+// Lỗi do API chưa chạy hoặc mất kết nối, thường tự hết sau một lúc.
+// 0 là không nối được. 502, 503, 504 là Vite (hoặc máy chủ trung gian) không gọi được API.
+export function isServerUnreachable(error: Error | null) {
+  return error instanceof ApiError && [0, 502, 503, 504].includes(error.status)
+}
+
 // Mọi lời gọi API đi qua đây, để cách báo lỗi giống nhau ở mọi trang.
 async function sendRequest(url: string, defaultMessage: string, options?: RequestInit) {
   // getState đọc kho ở ngoài component, nơi không gọi được useAuthStore như một hook.
@@ -32,6 +38,10 @@ async function sendRequest(url: string, defaultMessage: string, options?: Reques
     // fetch chỉ báo lỗi kiểu này khi không nối được tới máy chủ, nên không có mã HTTP.
     throw new ApiError(0, 'Không kết nối được tới máy chủ. Vui lòng thử lại sau.')
   })
+
+  if ([502, 503, 504].includes(response.status)) {
+    throw new ApiError(response.status, 'Không kết nối được tới máy chủ. Vui lòng thử lại sau.')
+  }
 
   // Đang đăng nhập mà vẫn bị 401 nghĩa là vé hết hạn hoặc không còn hợp lệ.
   if (response.status === 401 && session) {

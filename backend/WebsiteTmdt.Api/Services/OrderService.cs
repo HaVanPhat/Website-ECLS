@@ -136,7 +136,16 @@ public class OrderService
                 Status = o.Status,
                 TotalAmount = o.TotalAmount,
                 CreatedAt = o.CreatedAt,
-                TotalQuantity = o.Items.Sum(i => i.Quantity)
+                Items = o.Items
+                    .OrderBy(i => i.Id)
+                    .Select(i => new OrderItemSummaryDto
+                    {
+                        ProductName = i.ProductVariant.Product.Name,
+                        VariantName = i.ProductVariant.Name,
+                        Unit = i.ProductVariant.Product.Unit,
+                        Quantity = i.Quantity
+                    })
+                    .ToList()
             })
             .ToListAsync();
 
