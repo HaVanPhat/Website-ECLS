@@ -1,4 +1,13 @@
-import type { Category, LoginResponse, ProductDetail, ProductPage, User } from './types.ts'
+import { useAuthStore } from './authStore.ts'
+import type {
+  Category,
+  CreatedOrder,
+  CreateOrderRequest,
+  LoginResponse,
+  ProductDetail,
+  ProductPage,
+  User,
+} from './types.ts'
 
 // Lỗi có kèm mã HTTP, để trang biết là lỗi gì. Ví dụ 409 là email đã được đăng ký.
 export class ApiError extends Error {
@@ -12,17 +21,31 @@ export class ApiError extends Error {
 
 // Mọi lời gọi API đi qua đây, để cách báo lỗi giống nhau ở mọi trang.
 async function sendRequest(url: string, defaultMessage: string, options?: RequestInit) {
-  const response = await fetch(url, options).catch(() => {
+  // getState đọc kho ở ngoài component, nơi không gọi được useAuthStore như một hook.
+  const { session, logout } = useAuthStore.getState()
+  const headers = new Headers(options?.headers)
+  // Vé đăng nhập đi kèm trong header, backend đọc vé để biết ai đang gọi.
+  if (session) headers.set('Authorization', `Bearer ${session.token}`)
+
+  const response = await fetch(url, { ...options, headers }).catch(() => {
     // fetch chỉ báo lỗi kiểu này khi không nối được tới máy chủ, nên không có mã HTTP.
     throw new ApiError(0, 'Không kết nối được tới máy chủ. Vui lòng thử lại sau.')
   })
 
+  // Đang đăng nhập mà vẫn bị 401 nghĩa là vé hết hạn hoặc không còn hợp lệ.
+  if (response.status === 401 && session) {
+    logout()
+    throw new ApiError(401, 'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.')
+  }
+
   if (!response.ok) {
     // Backend gửi câu báo lỗi trong "detail". Khi backend chưa chạy thì không có nội dung này.
     const problem = await response.json().catch(() => null)
+    // Lỗi kiểm tra dữ liệu (400) thì các câu báo nằm trong "errors", xếp theo từng ô. Lấy câu đầu tiên.
+    const validationMessage = Object.values<string[]>(problem?.errors ?? {}).flat()[0]
     throw new ApiError(
       response.status,
-      problem?.detail ?? (response.status === 404 ? 'Không tìm thấy nội dung này.' : defaultMessage),
+      problem?.detail ?? validationMessage ?? (response.status === 404 ? 'Không tìm thấy nội dung này.' : defaultMessage),
     )
   }
 
@@ -64,4 +87,8 @@ export function register(fullName: string, email: string, password: string): Pro
 
 export function login(email: string, password: string): Promise<LoginResponse> {
   return postJson('/api/auth/login', { email, password })
+}
+
+export function createOrder(request: CreateOrderRequest): Promise<CreatedOrder> {
+  return postJson('/api/orders', request)
 }
