@@ -43,11 +43,20 @@ export type ProductDetail = {
   variants: ProductVariant[]
 }
 
+// Một điểm trên bản đồ: vĩ độ và kinh độ.
+export type MapLocation = {
+  latitude: number
+  longitude: number
+}
+
 // Thông tin nhận hàng khách nhập, dùng cho cả sổ địa chỉ và đơn hàng.
 export type SaveAddressRequest = {
   receiverName: string
   receiverPhone: string
   receiverAddress: string
+  // Vị trí ghim trên bản đồ, null khi khách chỉ gõ địa chỉ.
+  latitude: number | null
+  longitude: number | null
 }
 
 export type Address = SaveAddressRequest & {

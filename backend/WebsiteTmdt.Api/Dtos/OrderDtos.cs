@@ -4,20 +4,8 @@ using WebsiteTmdt.Api.Models;
 namespace WebsiteTmdt.Api.Dtos;
 
 // Khách gửi lên khi đặt hàng. Không có ô giá hay tổng tiền: backend tự tính từ database.
-public class CreateOrderRequest : IValidatableObject
+public class CreateOrderRequest : ReceiverRequest
 {
-    [Required(ErrorMessage = "Vui lòng nhập tên người nhận.")]
-    [MaxLength(100, ErrorMessage = "Tên người nhận tối đa 100 ký tự.")]
-    public string ReceiverName { get; set; } = "";
-
-    [Required(ErrorMessage = "Vui lòng nhập số điện thoại.")]
-    [RegularExpression(@"^0[0-9]{9,10}$", ErrorMessage = "Số điện thoại phải bắt đầu bằng 0 và có 10 hoặc 11 chữ số.")]
-    public string ReceiverPhone { get; set; } = "";
-
-    [Required(ErrorMessage = "Vui lòng nhập địa chỉ nhận hàng.")]
-    [MaxLength(500, ErrorMessage = "Địa chỉ tối đa 500 ký tự.")]
-    public string ReceiverAddress { get; set; } = "";
-
     [MaxLength(500, ErrorMessage = "Ghi chú tối đa 500 ký tự.")]
     public string? Note { get; set; }
 
@@ -27,8 +15,14 @@ public class CreateOrderRequest : IValidatableObject
     public List<CreateOrderItemRequest> Items { get; set; } = [];
 
     // Chặn trường hợp danh sách có phần tử nhưng phần tử đó là null.
-    public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
+    public override IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
     {
+        // Giữ lại phần kiểm tra vị trí của lớp cha.
+        foreach (var result in base.Validate(validationContext))
+        {
+            yield return result;
+        }
+
         if (Items.Any(i => i == null))
         {
             yield return new ValidationResult("Dòng hàng không được để trống.", [nameof(Items)]);
@@ -90,6 +84,8 @@ public class OrderDetailDto
     public required string ReceiverName { get; set; }
     public required string ReceiverPhone { get; set; }
     public required string ReceiverAddress { get; set; }
+    public required decimal? Latitude { get; set; }
+    public required decimal? Longitude { get; set; }
     public required string? Note { get; set; }
     public required decimal Subtotal { get; set; }
     public required decimal ShippingFee { get; set; }

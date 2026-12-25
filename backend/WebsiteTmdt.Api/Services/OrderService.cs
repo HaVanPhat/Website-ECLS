@@ -103,6 +103,8 @@ public class OrderService
             ReceiverName = request.ReceiverName.Trim(),
             ReceiverPhone = request.ReceiverPhone,
             ReceiverAddress = request.ReceiverAddress.Trim(),
+            Latitude = request.Latitude,
+            Longitude = request.Longitude,
             Note = CleanText(request.Note),
             Subtotal = subtotal,
             // Chưa thu phí giao hàng nên ShippingFee là 0 và tổng tiền bằng tiền hàng.
@@ -177,6 +179,8 @@ public class OrderService
             ReceiverName = order.ReceiverName,
             ReceiverPhone = order.ReceiverPhone,
             ReceiverAddress = order.ReceiverAddress,
+            Latitude = order.Latitude,
+            Longitude = order.Longitude,
             Note = order.Note,
             Subtotal = order.Subtotal,
             ShippingFee = order.ShippingFee,

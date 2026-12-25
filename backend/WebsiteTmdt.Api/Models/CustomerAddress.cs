@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using Microsoft.EntityFrameworkCore;
 
 namespace WebsiteTmdt.Api.Models;
 
@@ -20,6 +21,13 @@ public class CustomerAddress
 
     [MaxLength(500)]
     public required string ReceiverAddress { get; set; }
+
+    // Vị trí ghim trên bản đồ, để trống khi khách chỉ gõ địa chỉ. 6 số lẻ là chính xác khoảng 10 cm.
+    [Precision(9, 6)]
+    public decimal? Latitude { get; set; }
+
+    [Precision(9, 6)]
+    public decimal? Longitude { get; set; }
 
     // Địa chỉ được chọn sẵn khi đặt hàng. Mỗi khách chỉ có một, database cũng chặn điều này.
     public bool IsDefault { get; set; }

@@ -1,7 +1,8 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { FormProvider, useForm } from 'react-hook-form'
 import { createAddress, updateAddress } from '../api.ts'
-import type { Address, SaveAddressRequest } from '../types.ts'
+import { toSaveRequest, type ReceiverForm } from '../receiverForm.ts'
+import type { Address } from '../types.ts'
 import ReceiverFields from './ReceiverFields.tsx'
 
 type AddressFormProps = {
@@ -12,19 +13,23 @@ type AddressFormProps = {
 
 export default function AddressForm({ address, onClose }: AddressFormProps) {
   const queryClient = useQueryClient()
-  const form = useForm<SaveAddressRequest>({
+  const form = useForm<ReceiverForm>({
     defaultValues: {
       receiverName: address?.receiverName ?? '',
       receiverPhone: address?.receiverPhone ?? '',
       receiverAddress: address?.receiverAddress ?? '',
+      addressDetail: '',
+      latitude: address?.latitude ?? null,
+      longitude: address?.longitude ?? null,
     },
   })
   const { errors, isSubmitting } = form.formState
 
-  async function onSubmit(values: SaveAddressRequest) {
+  async function onSubmit(values: ReceiverForm) {
+    const request = toSaveRequest(values)
     try {
-      if (address) await updateAddress(address.id, values)
-      else await createAddress(values)
+      if (address) await updateAddress(address.id, request)
+      else await createAddress(request)
     } catch (error) {
       form.setError('root', { message: (error as Error).message })
       return

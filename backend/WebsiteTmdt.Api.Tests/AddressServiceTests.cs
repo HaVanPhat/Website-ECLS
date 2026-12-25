@@ -1,3 +1,4 @@
+using System.ComponentModel.DataAnnotations;
 using Microsoft.EntityFrameworkCore;
 using WebsiteTmdt.Api.Dtos;
 using WebsiteTmdt.Api.Models;
@@ -53,6 +54,41 @@ public class AddressServiceTests
         var address = (await GetAllAsync(customerId)).Single();
         Assert.Equal("Nhà mới", address.ReceiverName);
         Assert.True(address.IsDefault);
+    }
+
+    [Fact]
+    public async Task Update_CanAddAndRemovePin()
+    {
+        var customerId = await _database.AddUserAsync();
+        await AddAsync(customerId, "Nhà");
+        var id = (await GetAllAsync(customerId)).Single().Id;
+
+        var request = NewRequest("Nhà");
+        request.Latitude = 21.594212m;
+        request.Longitude = 105.848234m;
+        await RunAsync(s => s.UpdateAsync(customerId, id, request));
+        var pinned = (await GetAllAsync(customerId)).Single();
+        Assert.Equal(21.594212m, pinned.Latitude);
+        Assert.Equal(105.848234m, pinned.Longitude);
+
+        await RunAsync(s => s.UpdateAsync(customerId, id, NewRequest("Nhà")));
+        Assert.Null((await GetAllAsync(customerId)).Single().Latitude);
+    }
+
+    [Theory]
+    [InlineData(21.5, 105.8, true)]
+    [InlineData(null, null, true)]
+    [InlineData(21.5, null, false)]
+    [InlineData(null, 105.8, false)]
+    [InlineData(91.0, 105.8, false)]
+    [InlineData(21.5, 181.0, false)]
+    public void Request_ChecksPin(double? latitude, double? longitude, bool expected)
+    {
+        var request = NewRequest("Nhà");
+        request.Latitude = (decimal?)latitude;
+        request.Longitude = (decimal?)longitude;
+
+        Assert.Equal(expected, Validator.TryValidateObject(request, new ValidationContext(request), null, true));
     }
 
     [Fact]

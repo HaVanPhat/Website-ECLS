@@ -1,6 +1,6 @@
 # Thiết kế database
 
-> Trạng thái: bản 4, cập nhật 25/12/2026: thêm bảng `CustomerAddresses`. Dựa trên `docs/use-case.md` bản 7. Đã tạo database trên máy: EF Core tạo bảng từ code bằng migration.
+> Trạng thái: bản 5, cập nhật 25/12/2026: thêm bảng `CustomerAddresses`, thêm tọa độ vào `CustomerAddresses` và `Orders`. Dựa trên `docs/use-case.md` bản 8. Đã tạo database trên máy: EF Core tạo bảng từ code bằng migration.
 
 ## 1. Đọc trước khi xem bảng
 
@@ -131,10 +131,11 @@ Sổ địa chỉ của khách. Mỗi dòng là một địa chỉ, một khách
 | ReceiverName | nvarchar(100) | Không | Tên người nhận |
 | ReceiverPhone | nvarchar(20) | Không | Dùng chữ để không mất số 0 ở đầu |
 | ReceiverAddress | nvarchar(500) | Không | |
+| Latitude, Longitude | decimal(9,6) | Có | Vĩ độ và kinh độ của ghim trên bản đồ. Để trống khi khách chỉ gõ địa chỉ |
 | IsDefault | bit | Không | `1` là địa chỉ mặc định, được chọn sẵn khi đặt hàng |
 
 - **Mỗi khách có tối đa một địa chỉ mặc định.** Database chặn bằng unique index chỉ xét các dòng có `IsDefault = 1`.
-- **Đơn hàng không trỏ tới bảng này** mà chép lại tên, số điện thoại và địa chỉ. Nhờ vậy khách sửa hay xóa trong sổ thì đơn cũ vẫn giữ địa chỉ lúc đặt.
+- **Đơn hàng không trỏ tới bảng này** mà chép lại tên, số điện thoại, địa chỉ và tọa độ. Nhờ vậy khách sửa hay xóa trong sổ thì đơn cũ vẫn giữ địa chỉ lúc đặt.
 
 ### Orders
 
@@ -145,6 +146,7 @@ Sổ địa chỉ của khách. Mỗi dòng là một địa chỉ, một khách
 | ReceiverName | nvarchar(100) | Không | Người nhận, có thể khác người đặt |
 | ReceiverPhone | nvarchar(20) | Không | Dùng chữ để không mất số 0 ở đầu |
 | ReceiverAddress | nvarchar(500) | Không | |
+| Latitude, Longitude | decimal(9,6) | Có | Vĩ độ và kinh độ của ghim trên bản đồ. Để trống khi khách chỉ gõ địa chỉ |
 | Note | nvarchar(500) | Có | |
 | Subtotal | decimal(18,0) | Không | Tiền hàng. Báo cáo doanh thu cộng cột này |
 | ShippingFee | decimal(18,0) | Không | Phí giao hàng. Chưa làm phần này nên tạm thời luôn là 0 |
@@ -348,6 +350,8 @@ erDiagram
         nvarchar ReceiverName
         nvarchar ReceiverPhone
         nvarchar ReceiverAddress
+        decimal Latitude
+        decimal Longitude
         bit IsDefault
     }
     Orders {
@@ -356,6 +360,8 @@ erDiagram
         nvarchar ReceiverName
         nvarchar ReceiverPhone
         nvarchar ReceiverAddress
+        decimal Latitude
+        decimal Longitude
         nvarchar Note
         decimal Subtotal
         decimal ShippingFee
@@ -433,6 +439,7 @@ Khi xóa dữ liệu:
 | KH06 | Không cần bảng, giỏ lưu trên trình duyệt |
 | KH07 | Tạo `Orders`, `OrderItems`, `OrderStatusHistories`; trừ `ProductVariants.StockQuantity`. Đọc `CustomerAddresses` để chọn địa chỉ |
 | KH13 | `CustomerAddresses`, lọc theo `CustomerId` |
+| KH14 | `Latitude`, `Longitude` của `CustomerAddresses` và `Orders` |
 | KH08, KH12 | `Orders`, `OrderItems`, lọc theo `CustomerId` |
 | KH09, NV03 | `Orders.Status`, `Orders.CancelReason`, `OrderStatusHistories`; cộng lại tồn kho theo `OrderItems` |
 | KH10 | `Products`, `ProductVariants`, `Categories`. Không lưu lịch sử chatbot |

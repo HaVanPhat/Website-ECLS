@@ -8,9 +8,10 @@ import { useCartLines, useCartStore } from '../cartStore.ts'
 import FormField from '../components/FormField.tsx'
 import ReceiverFields from '../components/ReceiverFields.tsx'
 import { formatPrice } from '../format.ts'
-import type { OrderDetail, SaveAddressRequest } from '../types.ts'
+import { toSaveRequest, type ReceiverForm } from '../receiverForm.ts'
+import type { OrderDetail } from '../types.ts'
 
-type CheckoutForm = SaveAddressRequest & {
+type CheckoutForm = ReceiverForm & {
   note: string
   saveAddress: boolean
 }
@@ -38,7 +39,14 @@ export default function CheckoutPage() {
 
   const form = useForm<CheckoutForm>({
     // Điền sẵn tên tài khoản, khách vẫn sửa được khi đặt cho người khác.
-    defaultValues: { receiverName: session?.user.fullName, saveAddress: true },
+    defaultValues: {
+      receiverName: session?.user.fullName,
+      receiverAddress: '',
+      addressDetail: '',
+      latitude: null,
+      longitude: null,
+      saveAddress: true,
+    },
   })
   const {
     register: field,
@@ -47,9 +55,10 @@ export default function CheckoutPage() {
     formState: { errors, isSubmitting },
   } = form
 
-  async function onSubmit({ note, saveAddress, ...typedAddress }: CheckoutForm) {
-    const { receiverName, receiverPhone, receiverAddress } = selectedAddress ?? typedAddress
-    const receiver = { receiverName, receiverPhone, receiverAddress }
+  async function onSubmit({ note, saveAddress, ...newAddress }: CheckoutForm) {
+    const { receiverName, receiverPhone, receiverAddress, latitude, longitude } =
+      selectedAddress ?? toSaveRequest(newAddress)
+    const receiver = { receiverName, receiverPhone, receiverAddress, latitude, longitude }
 
     try {
       const items = lines.map((line) => ({ productVariantId: line.variantId, quantity: line.quantity }))

@@ -1,14 +1,15 @@
 import { useFormContext } from 'react-hook-form'
-import type { SaveAddressRequest } from '../types.ts'
+import type { ReceiverForm } from '../receiverForm.ts'
 import FormField from './FormField.tsx'
+import LocationPicker from './LocationPicker.tsx'
 
-// Ba ô thông tin nhận hàng, dùng chung cho trang đặt hàng và sổ địa chỉ.
+// Tên, số điện thoại và địa chỉ nhận hàng, dùng chung cho trang đặt hàng và sổ địa chỉ.
 // useFormContext lấy form từ thẻ FormProvider bọc bên ngoài, nên không phải truyền qua props.
 export default function ReceiverFields() {
   const {
     register: field,
     formState: { errors },
-  } = useFormContext<SaveAddressRequest>()
+  } = useFormContext<ReceiverForm>()
 
   return (
     <>
@@ -34,15 +35,7 @@ export default function ReceiverFields() {
           },
         })}
       />
-      <FormField
-        label="Địa chỉ nhận hàng"
-        autoComplete="street-address"
-        error={errors.receiverAddress?.message}
-        {...field('receiverAddress', {
-          validate: (value) => value.trim() !== '' || 'Vui lòng nhập địa chỉ nhận hàng.',
-          maxLength: { value: 500, message: 'Địa chỉ tối đa 500 ký tự.' },
-        })}
-      />
+      <LocationPicker />
     </>
   )
 }

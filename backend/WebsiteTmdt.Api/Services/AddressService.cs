@@ -29,6 +29,8 @@ public class AddressService
                 ReceiverName = a.ReceiverName,
                 ReceiverPhone = a.ReceiverPhone,
                 ReceiverAddress = a.ReceiverAddress,
+                Latitude = a.Latitude,
+                Longitude = a.Longitude,
                 IsDefault = a.IsDefault
             })
             .ToListAsync();
@@ -41,7 +43,9 @@ public class AddressService
             CustomerId = customerId,
             ReceiverName = request.ReceiverName.Trim(),
             ReceiverPhone = request.ReceiverPhone,
-            ReceiverAddress = request.ReceiverAddress.Trim()
+            ReceiverAddress = request.ReceiverAddress.Trim(),
+            Latitude = request.Latitude,
+            Longitude = request.Longitude
         });
         await _db.SaveChangesAsync();
         await EnsureDefaultAsync(customerId);
@@ -58,7 +62,9 @@ public class AddressService
             .ExecuteUpdateAsync(s => s
                 .SetProperty(a => a.ReceiverName, receiverName)
                 .SetProperty(a => a.ReceiverPhone, request.ReceiverPhone)
-                .SetProperty(a => a.ReceiverAddress, receiverAddress));
+                .SetProperty(a => a.ReceiverAddress, receiverAddress)
+                .SetProperty(a => a.Latitude, request.Latitude)
+                .SetProperty(a => a.Longitude, request.Longitude));
         return updatedRows > 0;
     }
 

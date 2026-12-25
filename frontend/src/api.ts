@@ -4,6 +4,7 @@ import type {
   Category,
   CreateOrderRequest,
   LoginResponse,
+  MapLocation,
   OrderDetail,
   OrderPage,
   ProductDetail,
@@ -144,6 +145,11 @@ export function updateAddress(id: number, request: SaveAddressRequest): Promise<
 
 export function setDefaultAddress(id: number): Promise<null> {
   return sendRequest(`/api/addresses/${id}/default`, 'Không đổi được địa chỉ mặc định.', { method: 'PUT' })
+}
+
+// address là null khi không tìm được địa chỉ ở vị trí đó.
+export function getAddressAt({ latitude, longitude }: MapLocation): Promise<{ address: string | null }> {
+  return getJson(`/api/geocoding/reverse?latitude=${latitude}&longitude=${longitude}`)
 }
 
 export function deleteAddress(id: number): Promise<null> {
