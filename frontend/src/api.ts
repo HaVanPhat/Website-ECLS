@@ -1,9 +1,10 @@
 import { useAuthStore } from './authStore.ts'
 import type {
   Category,
-  CreatedOrder,
   CreateOrderRequest,
   LoginResponse,
+  OrderDetail,
+  OrderPage,
   ProductDetail,
   ProductPage,
   User,
@@ -38,6 +39,11 @@ async function sendRequest(url: string, defaultMessage: string, options?: Reques
     throw new ApiError(401, 'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.')
   }
 
+  // Ví dụ nhân viên mở trang đơn hàng của khách.
+  if (response.status === 403) {
+    throw new ApiError(403, 'Tài khoản này không dùng được chức năng này.')
+  }
+
   if (!response.ok) {
     // Backend gửi câu báo lỗi trong "detail". Khi backend chưa chạy thì không có nội dung này.
     const problem = await response.json().catch(() => null)
@@ -48,6 +54,9 @@ async function sendRequest(url: string, defaultMessage: string, options?: Reques
       problem?.detail ?? validationMessage ?? (response.status === 404 ? 'Không tìm thấy nội dung này.' : defaultMessage),
     )
   }
+
+  // 204 nghĩa là đã làm xong và không có nội dung trả về, ví dụ khi hủy đơn.
+  if (response.status === 204) return null
 
   return response.json()
 }
@@ -89,6 +98,18 @@ export function login(email: string, password: string): Promise<LoginResponse> {
   return postJson('/api/auth/login', { email, password })
 }
 
-export function createOrder(request: CreateOrderRequest): Promise<CreatedOrder> {
+export function createOrder(request: CreateOrderRequest): Promise<OrderDetail> {
   return postJson('/api/orders', request)
+}
+
+export function getOrders(page: number): Promise<OrderPage> {
+  return getJson(`/api/orders?page=${page}`)
+}
+
+export function getOrder(id: string): Promise<OrderDetail> {
+  return getJson(`/api/orders/${encodeURIComponent(id)}`)
+}
+
+export function cancelOrder(id: number, reason: string): Promise<null> {
+  return postJson(`/api/orders/${id}/cancel`, { reason })
 }

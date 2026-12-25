@@ -52,10 +52,53 @@ export type CreateOrderRequest = {
   items: { productVariantId: number; quantity: number }[]
 }
 
-// API trả về cả đơn hàng, ở đây chỉ khai báo phần đang dùng.
-export type CreatedOrder = {
+// Chỉ nhận đúng 5 chữ này, gõ sai thì TypeScript báo lỗi ngay.
+export type OrderStatus = 'Pending' | 'Confirmed' | 'Shipping' | 'Completed' | 'Cancelled'
+
+export type OrderListItem = {
   id: number
+  status: OrderStatus
   totalAmount: number
+  createdAt: string
+  totalQuantity: number
+}
+
+export type OrderPage = {
+  items: OrderListItem[]
+  page: number
+  pageSize: number
+  totalItems: number
+  totalPages: number
+}
+
+export type OrderItem = {
+  productId: number
+  productVariantId: number
+  productName: string
+  variantName: string
+  unit: string
+  imageUrl: string | null
+  // Giá lúc mua, không phải giá hiện tại.
+  unitPrice: number
+  quantity: number
+  lineTotal: number
+}
+
+export type OrderDetail = {
+  id: number
+  status: OrderStatus
+  receiverName: string
+  receiverPhone: string
+  receiverAddress: string
+  note: string | null
+  subtotal: number
+  shippingFee: number
+  totalAmount: number
+  cancelReason: string | null
+  createdAt: string
+  // Backend tính sẵn khách còn được hủy đơn này không.
+  canCancel: boolean
+  items: OrderItem[]
 }
 
 export type User = {

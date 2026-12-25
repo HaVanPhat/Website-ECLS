@@ -25,21 +25,29 @@ export default function Header() {
           </Link>
 
           {/* Trên điện thoại, ô tìm kiếm xuống dòng riêng cho đủ rộng. */}
-          <div className="order-last w-full md:order-none md:w-auto md:flex-1">
+          <div className="order-last w-full md:order-none md:w-auto md:min-w-48 md:flex-1">
             <SearchBox />
           </div>
 
-          <div className="ml-auto flex items-center gap-2 text-sm md:text-base">
+          <div className="ml-auto flex items-center gap-2 text-sm whitespace-nowrap md:text-base">
             <Link
               to="/cart"
               className="rounded-md border border-brand px-2 py-2 text-brand-dark hover:bg-brand-light md:px-3"
             >
               Giỏ hàng{cartCount > 0 && ` (${cartCount})`}
             </Link>
+            {session?.user.roles.includes('Customer') && (
+              <Link
+                to="/orders"
+                className="rounded-md border border-brand px-2 py-2 text-brand-dark hover:bg-brand-light md:px-3"
+              >
+                Đơn hàng
+              </Link>
+            )}
             {session ? (
               <>
-                {/* Tên dài thì cắt bớt để không vỡ hàng trên điện thoại. */}
-                <span title={session.user.fullName} className="max-w-20 truncate font-medium md:max-w-40">
+                {/* Điện thoại không đủ chỗ nên ẩn tên. Màn hình lớn thì tên dài được cắt bớt. */}
+                <span title={session.user.fullName} className="hidden max-w-40 truncate font-medium md:inline">
                   {session.user.fullName}
                 </span>
                 <button

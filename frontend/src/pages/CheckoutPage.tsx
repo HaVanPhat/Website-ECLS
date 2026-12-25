@@ -7,7 +7,7 @@ import { useAuthStore } from '../authStore.ts'
 import { useCartLines, useCartStore } from '../cartStore.ts'
 import FormField from '../components/FormField.tsx'
 import { formatPrice } from '../format.ts'
-import type { CreatedOrder } from '../types.ts'
+import type { OrderDetail } from '../types.ts'
 
 type CheckoutForm = {
   receiverName: string
@@ -22,7 +22,7 @@ export default function CheckoutPage() {
   const { lines, isPending, error, hasProblem, total } = useCartLines()
   const queryClient = useQueryClient()
   // null nghĩa là chưa đặt xong.
-  const [createdOrder, setCreatedOrder] = useState<CreatedOrder | null>(null)
+  const [createdOrder, setCreatedOrder] = useState<OrderDetail | null>(null)
   const {
     register: field,
     handleSubmit,
@@ -55,9 +55,17 @@ export default function CheckoutPage() {
           Mã đơn của bạn là <strong>#{createdOrder.id}</strong>.
         </p>
         <p className="mb-4">Số tiền trả khi nhận hàng: {formatPrice(createdOrder.totalAmount)}</p>
-        <Link to="/" className="text-brand-dark underline">
-          Tiếp tục xem sản phẩm
+        <Link
+          to={`/orders/${createdOrder.id}`}
+          className="mb-4 inline-block rounded-md bg-brand px-6 py-3 font-medium text-white hover:bg-brand-dark"
+        >
+          Xem đơn hàng
         </Link>
+        <p>
+          <Link to="/" className="text-brand-dark underline">
+            Tiếp tục xem sản phẩm
+          </Link>
+        </p>
       </div>
     )
   }
