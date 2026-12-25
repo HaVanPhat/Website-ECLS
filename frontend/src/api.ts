@@ -1,9 +1,10 @@
 import { useAuthStore } from './authStore.ts'
 import type {
   Category,
-  CreatedOrder,
   CreateOrderRequest,
   LoginResponse,
+  OrderDetail,
+  OrderPage,
   ProductDetail,
   ProductPage,
   User,
@@ -19,6 +20,12 @@ export class ApiError extends Error {
   }
 }
 
+// Lỗi do API chưa chạy hoặc mất kết nối, thường tự hết sau một lúc.
+// 0 là không nối được. 502, 503, 504 là Vite (hoặc máy chủ trung gian) không gọi được API.
+export function isServerUnreachable(error: Error | null) {
+  return error instanceof ApiError && [0, 502, 503, 504].includes(error.status)
+}
+
 // Mọi lời gọi API đi qua đây, để cách báo lỗi giống nhau ở mọi trang.
 async function sendRequest(url: string, defaultMessage: string, options?: RequestInit) {
   // getState đọc kho ở ngoài component, nơi không gọi được useAuthStore như một hook.
@@ -32,10 +39,19 @@ async function sendRequest(url: string, defaultMessage: string, options?: Reques
     throw new ApiError(0, 'Không kết nối được tới máy chủ. Vui lòng thử lại sau.')
   })
 
+  if ([502, 503, 504].includes(response.status)) {
+    throw new ApiError(response.status, 'Không kết nối được tới máy chủ. Vui lòng thử lại sau.')
+  }
+
   // Đang đăng nhập mà vẫn bị 401 nghĩa là vé hết hạn hoặc không còn hợp lệ.
   if (response.status === 401 && session) {
     logout()
     throw new ApiError(401, 'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.')
+  }
+
+  // Ví dụ nhân viên mở trang đơn hàng của khách.
+  if (response.status === 403) {
+    throw new ApiError(403, 'Tài khoản này không dùng được chức năng này.')
   }
 
   if (!response.ok) {
@@ -48,6 +64,9 @@ async function sendRequest(url: string, defaultMessage: string, options?: Reques
       problem?.detail ?? validationMessage ?? (response.status === 404 ? 'Không tìm thấy nội dung này.' : defaultMessage),
     )
   }
+
+  // 204 nghĩa là đã làm xong và không có nội dung trả về, ví dụ khi hủy đơn.
+  if (response.status === 204) return null
 
   return response.json()
 }
@@ -89,6 +108,18 @@ export function login(email: string, password: string): Promise<LoginResponse> {
   return postJson('/api/auth/login', { email, password })
 }
 
-export function createOrder(request: CreateOrderRequest): Promise<CreatedOrder> {
+export function createOrder(request: CreateOrderRequest): Promise<OrderDetail> {
   return postJson('/api/orders', request)
+}
+
+export function getOrders(page: number): Promise<OrderPage> {
+  return getJson(`/api/orders?page=${page}`)
+}
+
+export function getOrder(id: string): Promise<OrderDetail> {
+  return getJson(`/api/orders/${encodeURIComponent(id)}`)
+}
+
+export function cancelOrder(id: number, reason: string): Promise<null> {
+  return postJson(`/api/orders/${id}/cancel`, { reason })
 }

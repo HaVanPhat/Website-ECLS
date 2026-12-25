@@ -115,6 +115,26 @@ public class OrderServiceTests
     }
 
     [Fact]
+    public async Task GetList_ReturnsItemsOfEachOrder()
+    {
+        var customerId = await _database.AddUserAsync();
+        var tea = await _database.AddVariantAsync();
+        var honey = await _database.AddVariantAsync();
+        await PlaceOrderAsync(customerId, (tea, 2), (honey, 1));
+        await PlaceOrderAsync(customerId, (tea, 3));
+
+        await using var db = _database.CreateContext();
+        var orders = (await new OrderService(db).GetListAsync(customerId, new OrderQuery())).Items;
+
+        // Đơn mới nhất đứng đầu, món của đơn nào nằm đúng đơn đó.
+        Assert.Equal([3], orders[0].Items.Select(i => i.Quantity));
+        Assert.Equal([2, 1], orders[1].Items.Select(i => i.Quantity));
+        Assert.Equal("Chè test", orders[0].Items[0].ProductName);
+        Assert.Equal("100g", orders[0].Items[0].VariantName);
+        Assert.Equal("gói", orders[0].Items[0].Unit);
+    }
+
+    [Fact]
     public async Task OtherCustomer_CannotSeeOrCancelOrder()
     {
         var ownerId = await _database.AddUserAsync();

@@ -70,8 +70,17 @@ public class OrderListItemDto
     public required decimal TotalAmount { get; set; }
     public required DateTime CreatedAt { get; set; }
 
-    // Tổng số lượng hàng trong đơn, cộng mọi phân loại.
-    public required int TotalQuantity { get; set; }
+    // Để khách nhận ra đơn qua tên hàng thay vì mã đơn.
+    public required List<OrderItemSummaryDto> Items { get; set; }
+}
+
+// Bản rút gọn của OrderItemDto, chỉ đủ để hiện "2 gói Chè xanh, 100g".
+public class OrderItemSummaryDto
+{
+    public required string ProductName { get; set; }
+    public required string VariantName { get; set; }
+    public required string Unit { get; set; }
+    public required int Quantity { get; set; }
 }
 
 public class OrderDetailDto

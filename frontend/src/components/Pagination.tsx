@@ -10,11 +10,11 @@ export default function Pagination({ page, totalPages }: PaginationProps) {
 
   if (totalPages <= 1) return null
 
-  // Chỉ đổi số trang, giữ nguyên danh mục và từ khóa đang xem.
+  // Chỉ đổi phần sau dấu ? nên vẫn ở trang đang xem, danh mục và từ khóa cũng giữ nguyên.
   function pageUrl(newPage: number) {
     const params = new URLSearchParams(searchParams)
     params.set('page', String(newPage))
-    return `/?${params}`
+    return `?${params}`
   }
 
   const linkClass = 'rounded-md border border-brand bg-white px-4 py-2 text-brand-dark hover:bg-brand-light'
