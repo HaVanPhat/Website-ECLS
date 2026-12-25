@@ -1,6 +1,6 @@
 # Danh sách use case
 
-> Trạng thái: bản 5, cập nhật 24/12/2026 cho khớp phần đăng nhập. Dùng để thiết kế database. Các quyết định ở mục 7 đều đã chốt.
+> Trạng thái: bản 6, cập nhật 25/12/2026 theo quy định mới về hủy đơn của khách. Dùng để thiết kế database. Các quyết định ở mục 7 đều đã chốt.
 
 **Use case** là một việc mà người dùng làm được trên hệ thống để đạt một mục đích, ví dụ "Đặt hàng". Nó mô tả người dùng làm gì, chưa nói tới code hay bảng dữ liệu.
 
@@ -26,7 +26,7 @@ Quản trị viên làm được mọi việc của Nhân viên. Mục 3 áp d�
 | KH06 | Quản lý giỏ hàng | Không | Thêm sản phẩm theo phân loại đã chọn, đổi số lượng, xóa. Giỏ lưu trên trình duyệt |
 | KH07 | Đặt hàng COD | Có | Nhập thông tin nhận hàng và đặt đơn, trả tiền khi nhận |
 | KH08 | Theo dõi đơn hàng | Có | Xem danh sách, chi tiết và trạng thái đơn của chính mình |
-| KH09 | Hủy đơn hàng | Có | Chỉ hủy được đơn của mình khi còn "Chờ xác nhận" |
+| KH09 | Hủy đơn hàng | Có | Hủy được đơn của mình tới trước khi "Đang giao" |
 | KH10 | Hỏi chatbot về sản phẩm | Không | Nhận gợi ý sản phẩm, giá và tồn kho lấy từ database |
 | KH11 | Hỏi chatbot câu hỏi thường gặp | Không | Hỏi về cách đặt hàng, thanh toán, giao hàng |
 | KH12 | Tra cứu đơn hàng qua chatbot | Có | Chỉ xem được đơn của chính mình |
@@ -70,8 +70,8 @@ Cần có QT02 vì nhân viên không thể tự đăng ký.
 | Chờ xác nhận | Đã xác nhận | Nhân viên | Không đổi |
 | Đã xác nhận | Đang giao | Nhân viên | Không đổi |
 | Đang giao | Hoàn thành | Nhân viên | Không đổi |
-| Chờ xác nhận | Đã hủy | Khách hàng hoặc Nhân viên | Cộng lại |
-| Đã xác nhận, Đang giao | Đã hủy | Nhân viên | Cộng lại |
+| Chờ xác nhận, Đã xác nhận | Đã hủy | Khách hàng hoặc Nhân viên | Cộng lại |
+| Đang giao | Đã hủy | Nhân viên | Cộng lại |
 
 Đơn "Hoàn thành" và "Đã hủy" không đổi trạng thái được nữa. Mỗi lần đổi, hệ thống lưu lại ai đổi và lúc nào.
 
@@ -96,14 +96,14 @@ Cần có QT02 vì nhân viên không thể tự đăng ký.
 
 ### KH09. Khách hủy đơn
 
-**Điều kiện:** đơn của chính khách, đang "Chờ xác nhận".
+**Điều kiện:** đơn của chính khách, đang "Chờ xác nhận" hoặc "Đã xác nhận".
 
 **Các bước:**
 1. Khách mở chi tiết đơn, bấm "Hủy đơn", có thể nhập lý do, rồi xác nhận.
 2. Hệ thống kiểm tra lại chủ đơn và trạng thái.
 3. Hệ thống chuyển đơn sang "Đã hủy" và cộng lại tồn kho.
 
-**Trường hợp khác:** nhân viên vừa xác nhận đơn thì báo không thể tự hủy nữa.
+**Trường hợp khác:** nhân viên vừa chuyển đơn sang "Đang giao" thì báo không thể tự hủy nữa.
 
 ### NV02. Cập nhật trạng thái đơn
 
