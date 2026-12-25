@@ -31,6 +31,9 @@ public class AppDbContext : IdentityDbContext<AppUser, IdentityRole<int>, int>
         configurationBuilder.Properties<OrderStatus>().HaveConversion<string>().HaveMaxLength(20);
         configurationBuilder.Properties<WorkTaskStatus>().HaveConversion<string>().HaveMaxLength(20);
         configurationBuilder.Properties<ConversationType>().HaveConversion<string>().HaveMaxLength(20);
+
+        // Mọi cột thời gian đều là giờ UTC, kể cả cột được để trống.
+        configurationBuilder.Properties<DateTime>().HaveConversion<UtcDateTimeConverter>();
     }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
