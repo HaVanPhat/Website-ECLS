@@ -80,7 +80,7 @@ export default function ProductDetailPage() {
             type="button"
             disabled
             title="Sắp có"
-            className="mt-4 w-full rounded-md bg-accent px-6 py-3 font-medium disabled:opacity-60"
+            className="mt-4 w-full rounded-md bg-brand px-6 py-3 font-medium text-white disabled:opacity-60"
           >
             Thêm vào giỏ
           </button>

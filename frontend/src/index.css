@@ -3,10 +3,9 @@
 /* Màu lấy theo logo. Khai báo ở đây rồi dùng thành class, ví dụ bg-brand, text-brand-dark. */
 @theme {
   --font-sans: Roboto, 'Segoe UI', system-ui, sans-serif;
-  --color-brand: #17893f;
-  --color-brand-dark: #12733a;
-  --color-brand-light: #eff6ef;
-  --color-accent: #ff7a1f;
+  --color-brand: #00469f;
+  --color-brand-dark: #00357a;
+  --color-brand-light: #eff4fb;
 }
 
 body {

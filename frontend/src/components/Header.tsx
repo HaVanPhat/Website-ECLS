@@ -8,7 +8,7 @@ export default function Header() {
       <div className="bg-white">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-2 gap-y-3 px-4 py-3 md:gap-4">
           <Link to="/">
-            <img src="/logo-ngang.svg" alt="ECLS, về trang chủ" className="h-10 md:h-14" />
+            <img src="/logo-ngang.svg" alt="ECLS, về trang chủ" className="h-12 md:h-14" />
           </Link>
 
           {/* Trên điện thoại, ô tìm kiếm xuống dòng riêng cho đủ rộng. */}
