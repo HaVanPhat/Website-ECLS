@@ -1,6 +1,6 @@
 # Thiết kế database
 
-> Trạng thái: bản 5, cập nhật 25/12/2026: thêm bảng `CustomerAddresses`, thêm tọa độ vào `CustomerAddresses` và `Orders`. Dựa trên `docs/use-case.md` bản 9. Đã tạo database trên máy: EF Core tạo bảng từ code bằng migration.
+> Trạng thái: bản 5, cập nhật 25/12/2026: thêm bảng `CustomerAddresses`, thêm tọa độ vào `CustomerAddresses` và `Orders`. Dựa trên `docs/use-case.md` bản 10. Đã tạo database trên máy: EF Core tạo bảng từ code bằng migration.
 
 ## 1. Đọc trước khi xem bảng
 

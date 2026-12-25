@@ -10,6 +10,8 @@ import type { MapLocation } from '../types.ts'
 type PinMapProps = {
   // null nghĩa là chưa ghim vị trí nào.
   pin: MapLocation | null
+  // Chỗ cần đưa bản đồ tới. Khách tự bấm hay kéo ghim thì không đổi giá trị này, bản đồ đứng yên.
+  focus: MapLocation | null
   onPinChange: (pin: MapLocation) => void
 }
 
@@ -33,28 +35,24 @@ function toLocation(position: L.LatLng): MapLocation {
 }
 
 // Phần này phải nằm trong MapContainer thì mới gọi được useMap và useMapEvents.
-function MapBehavior({ pin, onPinChange }: PinMapProps) {
+function MapBehavior({ focus, onPinChange }: Pick<PinMapProps, 'focus' | 'onPinChange'>) {
   const map = useMap()
   useMapEvents({ click: (event) => onPinChange(toLocation(event.latlng)) })
 
-  // Ghim nằm ngoài vùng đang xem (ví dụ vừa lấy vị trí hiện tại) thì đưa bản đồ tới đó.
-  // Còn khi khách tự kéo ghim trong vùng đang xem thì giữ yên bản đồ.
   useEffect(() => {
-    if (pin && !map.getBounds().contains([pin.latitude, pin.longitude])) {
-      map.setView([pin.latitude, pin.longitude], 17)
-    }
-  }, [map, pin])
+    if (focus) map.setView([focus.latitude, focus.longitude], 17)
+  }, [map, focus])
 
   return null
 }
 
-export default function PinMap({ pin, onPinChange }: PinMapProps) {
+export default function PinMap({ pin, focus, onPinChange }: PinMapProps) {
   return (
     // isolate giữ các lớp của bản đồ không đè lên phần khác của trang.
     <MapContainer
       center={pin ? [pin.latitude, pin.longitude] : defaultCenter}
       zoom={pin ? 17 : 13}
-      className="isolate h-96 rounded-md border border-gray-300 md:h-[30rem]"
+      className="isolate h-[55dvh] rounded-md border border-gray-300"
     >
       {/* Giấy phép của OpenStreetMap bắt buộc hiện dòng ghi nguồn này trên bản đồ. */}
       <TileLayer
@@ -62,7 +60,7 @@ export default function PinMap({ pin, onPinChange }: PinMapProps) {
         maxZoom={19}
         attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
       />
-      <MapBehavior pin={pin} onPinChange={onPinChange} />
+      <MapBehavior focus={focus} onPinChange={onPinChange} />
       {pin && (
         <Marker
           position={[pin.latitude, pin.longitude]}

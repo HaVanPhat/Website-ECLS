@@ -1,16 +1,16 @@
-import { lazy, Suspense, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
 import { useFormContext } from 'react-hook-form'
 import { findLocation, getAddressAt } from '../api.ts'
 import type { MapLocation, SaveAddressRequest } from '../types.ts'
 import FormField from './FormField.tsx'
+import MapDialog, { type MapDraft } from './MapDialog.tsx'
 
-// lazy: chỉ tải thư viện bản đồ khi cần hiện bản đồ, để các trang khác không nặng thêm.
-const PinMap = lazy(() => import('./PinMap.tsx'))
+const buttonClass =
+  'cursor-pointer rounded-md border border-brand px-3 py-2 text-sm text-brand-dark hover:bg-brand-light'
 
-const linkClass = 'cursor-pointer text-left text-sm text-brand-dark underline'
+const emptyDraft: MapDraft = { pin: null, focus: null, address: '', busyText: '', message: '' }
 
-// Ô địa chỉ và bản đồ luôn khớp nhau: ghim thì địa chỉ tự điền, gõ địa chỉ thì ghim nhảy theo.
-// Không bị lặp vòng, vì setValue của React Hook Form không gọi lại onChange và onBlur của ô nhập.
+// Ô địa chỉ và 2 nút mở cửa sổ bản đồ. Chọn trong cửa sổ chỉ là bản nháp, bấm OK mới điền vào form.
 // Phải nằm trong FormProvider.
 export default function LocationPicker() {
   const {
@@ -20,137 +20,154 @@ export default function LocationPicker() {
     setValue,
     formState: { errors },
   } = useFormContext<SaveAddressRequest>()
-  const latitude = watch('latitude')
-  const longitude = watch('longitude')
-  const pin = latitude !== null && longitude !== null ? { latitude, longitude } : null
+  const hasPin = watch('latitude') !== null
 
+  const dialogRef = useRef<HTMLDialogElement>(null)
+  const [isOpen, setIsOpen] = useState(false)
+  const [draft, setDraft] = useState<MapDraft>(emptyDraft)
   // useRef giữ giá trị giữa các lần vẽ lại, đổi nó thì không làm vẽ lại như useState.
+  // Số thứ tự của việc đang chờ (tìm địa chỉ, lấy vị trí). Có việc mới hơn thì bỏ kết quả của việc cũ.
+  const latestTask = useRef(0)
+
   // Địa chỉ mà ghim đang chỉ tới. Địa chỉ mới vẫn chứa nó (khách chỉ thêm số nhà) thì ghim còn đúng.
   const pinnedAddress = useRef(getValues('receiverAddress'))
-  // Địa chỉ đã tìm lần gần nhất, để rời ô mà không sửa gì thì không tìm lại.
-  const searchedAddress = useRef(getValues('receiverAddress'))
-  // Chữ khách đã gõ, để lấy lại được nếu bị ghim ghi đè.
+  // Chữ khách đã gõ, để lấy lại được nếu bị địa chỉ trên bản đồ ghi đè.
   const typedAddress = useRef(getValues('receiverAddress'))
   const [replacedAddress, setReplacedAddress] = useState('')
 
-  const [isLocating, setIsLocating] = useState(false)
-  const [busyText, setBusyText] = useState('')
-  const [message, setMessage] = useState('')
-
-  function setPin(newPin: MapLocation | null) {
-    setValue('latitude', newPin?.latitude ?? null)
-    setValue('longitude', newPin?.longitude ?? null)
-  }
-
-  // Khách ghim trên bản đồ: tìm địa chỉ rồi điền vào ô.
-  async function changePin(newPin: MapLocation) {
-    if (typedAddress.current) setReplacedAddress(typedAddress.current)
-    typedAddress.current = ''
-    // Xóa địa chỉ của chỗ cũ ngay, để không gửi nhầm trong lúc đang tìm.
-    setValue('receiverAddress', '')
-    // Để trống nghĩa là lúc này khách gõ gì thì ghim cũng giữ nguyên.
-    pinnedAddress.current = ''
-    setPin(newPin)
-    setMessage('')
-    setBusyText('Đang tìm địa chỉ...')
-
-    // Dịch vụ lỗi thì coi như không tìm được, khách tự gõ.
-    const result = await getAddressAt(newPin).catch(() => null)
-    // Trong lúc chờ, khách đã ghim chỗ khác thì bỏ kết quả này, lần tìm sau sẽ lo.
-    if (getValues('latitude') !== newPin.latitude || getValues('longitude') !== newPin.longitude) return
-    setBusyText('')
-    // Khách đã kịp tự gõ thì giữ chữ của khách.
-    if (getValues('receiverAddress') !== '') return
-
-    if (result?.address) {
-      pinnedAddress.current = result.address
-      searchedAddress.current = result.address
-      setValue('receiverAddress', result.address, { shouldValidate: true })
-      setMessage('Có thể thêm số nhà, tầng vào đầu ô địa chỉ, ghim vẫn giữ nguyên.')
-    } else {
-      setMessage('Chưa tìm được địa chỉ ở vị trí này. Bạn hãy gõ địa chỉ, ghim vẫn giữ nguyên.')
-    }
-  }
-
   function handleTyping(newAddress: string) {
     typedAddress.current = newAddress
-    setMessage('')
     // Địa chỉ đã khác thì bỏ ghim ngay, để không lưu vị trí cũ kèm địa chỉ mới.
     if (!newAddress.includes(pinnedAddress.current)) {
-      setPin(null)
-      setBusyText('')
+      setValue('latitude', null)
+      setValue('longitude', null)
     }
   }
 
-  // Khách gõ địa chỉ xong: tìm vị trí rồi ghim, giữ nguyên chữ khách gõ.
-  // Chỉ tìm khi rời ô hoặc bấm Enter, vì Nominatim cấm tìm theo từng phím gõ.
-  async function searchTypedAddress() {
-    const address = getValues('receiverAddress')
-    // Khách vừa gõ địa chỉ cho chỗ đã ghim: từ giờ ghim đi với địa chỉ này, sửa khác đi thì tìm lại.
-    if (getValues('latitude') !== null && pinnedAddress.current === '') pinnedAddress.current = address
-    if (getValues('latitude') !== null || address.trim() === '' || address === searchedAddress.current) return
-
-    searchedAddress.current = address
-    setMessage('')
-    setBusyText('Đang tìm vị trí trên bản đồ...')
-    const result = await findLocation(address).catch(() => null)
-    // Trong lúc chờ, khách đã sửa tiếp hoặc đã tự ghim thì bỏ kết quả này.
-    if (getValues('receiverAddress') !== address || getValues('latitude') !== null) return
-
-    setBusyText('')
-    if (result?.location) {
-      pinnedAddress.current = address
-      setPin(result.location)
-      setMessage('Đã ghim gần địa chỉ này. Bạn hãy xem ghim đã đúng chỗ chưa.')
-    } else {
-      setMessage('Không tìm thấy địa chỉ này trên bản đồ. Bạn vẫn dùng được địa chỉ đã gõ, hoặc bấm vào bản đồ để ghim.')
-    }
+  // Khách vừa gõ địa chỉ cho chỗ đã ghim mà bản đồ không biết tên: từ giờ ghim đi với địa chỉ này.
+  function handleBlur() {
+    if (pinnedAddress.current === '') pinnedAddress.current = getValues('receiverAddress')
   }
 
-  // Lấy lại chữ khách đã gõ mà không đổi ghim, ví dụ khi bản đồ không biết tên ngõ.
-  function restoreTypedAddress() {
-    pinnedAddress.current = replacedAddress
-    searchedAddress.current = replacedAddress
-    typedAddress.current = replacedAddress
-    setValue('receiverAddress', replacedAddress, { shouldValidate: true })
-    setReplacedAddress('')
-    setBusyText('')
-    setMessage('')
+  // Mở cửa sổ với đúng ghim và địa chỉ đang có trong form.
+  function openDialog() {
+    const { latitude, longitude, receiverAddress } = getValues()
+    const pin = latitude !== null && longitude !== null ? { latitude, longitude } : null
+    const newDraft = { ...emptyDraft, pin, address: receiverAddress }
+    setDraft(newDraft)
+    setIsOpen(true)
+    // showModal là cửa sổ có sẵn của trình duyệt: tự khóa phần trang phía sau và đóng được bằng phím Esc.
+    dialogRef.current?.showModal()
+    return newDraft
   }
 
-  function locateMe() {
+  function openAtAddress() {
+    const { pin, address } = openDialog()
+    // Đã gõ địa chỉ mà chưa có ghim thì tìm chỗ đó trên bản đồ.
+    if (!pin && address.trim() !== '') searchAddress(address)
+  }
+
+  function openAtCurrentLocation() {
+    openDialog()
     // Trình duyệt chỉ cho lấy vị trí trên localhost hoặc trang HTTPS.
     if (!navigator.geolocation) {
-      setMessage('Trình duyệt này không lấy được vị trí. Bạn hãy bấm vào bản đồ hoặc gõ địa chỉ.')
+      updateDraft({ message: 'Trình duyệt này không lấy được vị trí. Bạn hãy bấm vào bản đồ để ghim.' })
       return
     }
 
-    setIsLocating(true)
-    setMessage('')
+    const task = ++latestTask.current
+    updateDraft({ busyText: 'Đang lấy vị trí hiện tại...' })
     navigator.geolocation.getCurrentPosition(
       ({ coords }) => {
-        setIsLocating(false)
-        changePin({
+        if (task !== latestTask.current) return
+        const pin = {
           latitude: Number(coords.latitude.toFixed(6)),
           longitude: Number(coords.longitude.toFixed(6)),
-        })
+        }
+        updateDraft({ focus: pin })
+        changePin(pin)
       },
       (error) => {
-        setIsLocating(false)
-        setMessage(
-          error.code === error.PERMISSION_DENIED
-            ? 'Bạn chưa cho phép lấy vị trí. Bạn vẫn bấm vào bản đồ hoặc gõ địa chỉ được.'
-            : 'Không lấy được vị trí hiện tại. Bạn hãy bấm vào bản đồ hoặc gõ địa chỉ.',
-        )
+        if (task !== latestTask.current) return
+        updateDraft({
+          busyText: '',
+          message:
+            error.code === error.PERMISSION_DENIED
+              ? 'Bạn chưa cho phép lấy vị trí. Bạn vẫn bấm vào bản đồ để ghim được.'
+              : 'Không lấy được vị trí hiện tại. Bạn hãy bấm vào bản đồ để ghim.',
+        })
       },
       { enableHighAccuracy: true, timeout: 10000 },
     )
   }
 
+  function updateDraft(changes: Partial<MapDraft>) {
+    setDraft((current) => ({ ...current, ...changes }))
+  }
+
+  // Tìm vị trí của địa chỉ khách đã gõ, giữ nguyên chữ khách gõ.
+  async function searchAddress(address: string) {
+    const task = ++latestTask.current
+    updateDraft({ busyText: 'Đang tìm vị trí trên bản đồ...' })
+    // Dịch vụ lỗi thì coi như không tìm được, khách tự ghim.
+    const result = await findLocation(address).catch(() => null)
+    if (task !== latestTask.current) return
+
+    const pin = result?.location ?? null
+    updateDraft({
+      pin,
+      focus: pin,
+      busyText: '',
+      message: pin
+        ? 'Đã ghim gần địa chỉ này. Bạn hãy xem ghim đã đúng chỗ chưa.'
+        : 'Không tìm thấy địa chỉ này trên bản đồ. Bạn hãy bấm vào bản đồ để ghim.',
+    })
+  }
+
+  // Khách đặt ghim mới: tìm địa chỉ của chỗ đó để xem trước.
+  async function changePin(pin: MapLocation) {
+    const task = ++latestTask.current
+    updateDraft({ pin, address: '', busyText: 'Đang tìm địa chỉ...', message: '' })
+    const result = await getAddressAt(pin).catch(() => null)
+    if (task !== latestTask.current) return
+
+    updateDraft({
+      address: result?.address ?? '',
+      busyText: '',
+      message: result?.address ? '' : 'Chưa tìm được địa chỉ ở vị trí này. Bạn bấm OK để giữ ghim rồi tự gõ địa chỉ.',
+    })
+  }
+
+  // Khách bấm OK: lúc này mới đưa ghim và địa chỉ vào form.
+  function confirmDraft() {
+    if (!draft.pin) return
+    const oldAddress = getValues('receiverAddress')
+    if (draft.address !== oldAddress) {
+      setReplacedAddress(typedAddress.current)
+      typedAddress.current = ''
+      setValue('receiverAddress', draft.address, { shouldValidate: draft.address !== '' })
+    }
+    pinnedAddress.current = draft.address
+    setValue('latitude', draft.pin.latitude)
+    setValue('longitude', draft.pin.longitude)
+  }
+
+  // Chạy khi cửa sổ đóng, dù bằng OK, Thoát hay phím Esc.
+  function handleClose() {
+    latestTask.current++
+    setIsOpen(false)
+  }
+
+  // Lấy lại chữ khách đã gõ mà không đổi ghim, ví dụ khi bản đồ không biết tên ngõ.
+  function restoreTypedAddress() {
+    pinnedAddress.current = replacedAddress
+    typedAddress.current = replacedAddress
+    setValue('receiverAddress', replacedAddress, { shouldValidate: true })
+    setReplacedAddress('')
+  }
+
   const addressField = field('receiverAddress', {
-    validate: (value) =>
-      value.trim() !== '' ||
-      (busyText ? 'Đang tìm địa chỉ, bạn chờ một chút rồi bấm lại.' : 'Vui lòng gõ địa chỉ hoặc ghim trên bản đồ.'),
+    validate: (value) => value.trim() !== '' || 'Vui lòng gõ địa chỉ hoặc lấy vị trí từ bản đồ.',
     maxLength: { value: 500, message: 'Địa chỉ tối đa 500 ký tự.' },
   })
 
@@ -159,7 +176,6 @@ export default function LocationPicker() {
       <FormField
         label="Địa chỉ nhận hàng"
         autoComplete="street-address"
-        placeholder="Gõ địa chỉ, hoặc bấm vào bản đồ để tự điền"
         error={errors.receiverAddress?.message}
         {...addressField}
         onChange={(event) => {
@@ -168,38 +184,36 @@ export default function LocationPicker() {
         }}
         onBlur={(event) => {
           addressField.onBlur(event)
-          searchTypedAddress()
-        }}
-        onKeyDown={(event) => {
-          // Enter ở ô này là tìm trên bản đồ, không phải gửi form hay đặt hàng.
-          if (event.key !== 'Enter') return
-          event.preventDefault()
-          searchTypedAddress()
+          handleBlur()
         }}
       />
-
-      {/* min-h giữ sẵn chỗ, để câu này hiện ra không đẩy nút bên dưới lệch đi lúc khách đang bấm. */}
-      <p role="status" className="min-h-10 text-sm text-gray-700 md:min-h-5">
-        {busyText || message}
-      </p>
       {replacedAddress && (
-        <button type="button" onClick={restoreTypedAddress} className={linkClass}>
+        <button
+          type="button"
+          onClick={restoreTypedAddress}
+          className="cursor-pointer text-left text-sm text-brand-dark underline"
+        >
           Dùng lại địa chỉ đã gõ: {replacedAddress}
         </button>
       )}
+      <div className="flex flex-wrap gap-2">
+        <button type="button" onClick={openAtCurrentLocation} className={buttonClass}>
+          Lấy vị trí hiện tại
+        </button>
+        <button type="button" onClick={openAtAddress} className={buttonClass}>
+          Lấy vị trí từ bản đồ
+        </button>
+      </div>
+      {hasPin && <p className="text-sm text-gray-700">Đã ghim vị trí trên bản đồ.</p>}
 
-      <button
-        type="button"
-        disabled={isLocating}
-        onClick={locateMe}
-        className="block cursor-pointer rounded-md border border-brand px-3 py-2 text-sm text-brand-dark hover:bg-brand-light disabled:cursor-default disabled:opacity-60"
-      >
-        {isLocating ? 'Đang lấy vị trí...' : 'Lấy vị trí hiện tại'}
-      </button>
-      <Suspense fallback={<p>Đang tải bản đồ...</p>}>
-        <PinMap pin={pin} onPinChange={changePin} />
-      </Suspense>
-      <p className="text-sm text-gray-600">Bấm vào bản đồ hoặc kéo ghim để đổi vị trí. Địa chỉ sẽ tự điền theo.</p>
+      <MapDialog
+        ref={dialogRef}
+        isOpen={isOpen}
+        draft={draft}
+        onPinChange={changePin}
+        onConfirm={confirmDraft}
+        onClose={handleClose}
+      />
     </div>
   )
 }
