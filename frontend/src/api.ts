@@ -152,6 +152,11 @@ export function getAddressAt({ latitude, longitude }: MapLocation): Promise<{ ad
   return getJson(`/api/geocoding/reverse?latitude=${latitude}&longitude=${longitude}`)
 }
 
+// location là null khi không tìm được địa chỉ này trên bản đồ.
+export function findLocation(address: string): Promise<{ location: MapLocation | null }> {
+  return getJson(`/api/geocoding/search?${new URLSearchParams({ address })}`)
+}
+
 export function deleteAddress(id: number): Promise<null> {
   return sendRequest(`/api/addresses/${id}`, 'Không xóa được địa chỉ.', { method: 'DELETE' })
 }

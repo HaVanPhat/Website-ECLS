@@ -45,7 +45,8 @@ public class AuthorizationTests : IClassFixture<ApiFactory>
         { "PUT", "/api/addresses/1" },
         { "DELETE", "/api/addresses/1" },
         { "PUT", "/api/addresses/1/default" },
-        { "GET", "/api/geocoding/reverse?latitude=21.5&longitude=105.8" }
+        { "GET", "/api/geocoding/reverse?latitude=21.5&longitude=105.8" },
+        { "GET", "/api/geocoding/search?address=Thai-Nguyen" }
     };
 
     [Theory]

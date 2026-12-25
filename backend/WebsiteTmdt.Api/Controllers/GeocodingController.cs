@@ -28,4 +28,10 @@ public class GeocodingController : ControllerBase
             Address = await _geocodingService.GetAddressAsync(query.Latitude!.Value, query.Longitude!.Value)
         };
     }
+
+    [HttpGet("search")]
+    public async Task<ActionResult<SearchLocationDto>> Search([FromQuery] SearchLocationQuery query)
+    {
+        return new SearchLocationDto { Location = await _geocodingService.FindLocationAsync(query.Address) };
+    }
 }

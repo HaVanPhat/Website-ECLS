@@ -8,10 +8,9 @@ import { useCartLines, useCartStore } from '../cartStore.ts'
 import FormField from '../components/FormField.tsx'
 import ReceiverFields from '../components/ReceiverFields.tsx'
 import { formatPrice } from '../format.ts'
-import { toSaveRequest, type ReceiverForm } from '../receiverForm.ts'
-import type { OrderDetail } from '../types.ts'
+import type { OrderDetail, SaveAddressRequest } from '../types.ts'
 
-type CheckoutForm = ReceiverForm & {
+type CheckoutForm = SaveAddressRequest & {
   note: string
   saveAddress: boolean
 }
@@ -42,7 +41,6 @@ export default function CheckoutPage() {
     defaultValues: {
       receiverName: session?.user.fullName,
       receiverAddress: '',
-      addressDetail: '',
       latitude: null,
       longitude: null,
       saveAddress: true,
@@ -56,8 +54,7 @@ export default function CheckoutPage() {
   } = form
 
   async function onSubmit({ note, saveAddress, ...newAddress }: CheckoutForm) {
-    const { receiverName, receiverPhone, receiverAddress, latitude, longitude } =
-      selectedAddress ?? toSaveRequest(newAddress)
+    const { receiverName, receiverPhone, receiverAddress, latitude, longitude } = selectedAddress ?? newAddress
     const receiver = { receiverName, receiverPhone, receiverAddress, latitude, longitude }
 
     try {

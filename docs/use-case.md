@@ -1,6 +1,6 @@
 # Danh sách use case
 
-> Trạng thái: bản 8, cập nhật 25/12/2026: thêm sổ địa chỉ (KH13) và chọn vị trí trên bản đồ (KH14). Dùng để thiết kế database. Các quyết định ở mục 7 đều đã chốt.
+> Trạng thái: bản 9, cập nhật 25/12/2026: thêm sổ địa chỉ (KH13) và chọn vị trí trên bản đồ (KH14). Dùng để thiết kế database. Các quyết định ở mục 7 đều đã chốt.
 
 **Use case** là một việc mà người dùng làm được trên hệ thống để đạt một mục đích, ví dụ "Đặt hàng". Nó mô tả người dùng làm gì, chưa nói tới code hay bảng dữ liệu.
 
@@ -31,7 +31,7 @@ Quản trị viên làm được mọi việc của Nhân viên. Mục 3 áp d�
 | KH11 | Hỏi chatbot câu hỏi thường gặp | Không | Hỏi về cách đặt hàng, thanh toán, giao hàng |
 | KH12 | Tra cứu đơn hàng qua chatbot | Có | Chỉ xem được đơn của chính mình |
 | KH13 | Quản lý sổ địa chỉ | Có | Thêm, sửa, xóa địa chỉ nhận hàng và chọn địa chỉ mặc định. Chỉ thấy sổ của chính mình |
-| KH14 | Chọn vị trí trên bản đồ | Có | Ghim trên bản đồ hoặc lấy vị trí hiện tại thì địa chỉ tự điền, thay cho gõ tay. Vẫn tự nhập được khi bản đồ không dùng được |
+| KH14 | Chọn vị trí trên bản đồ | Có | Ghim trên bản đồ hoặc lấy vị trí hiện tại thì địa chỉ tự điền. Gõ địa chỉ thì ghim nhảy theo |
 
 Chatbot không đặt hàng và không thêm sản phẩm vào giỏ.
 
@@ -135,16 +135,20 @@ Tên, số điện thoại và địa chỉ của khách không được gửi c
 
 ### KH14. Chọn vị trí trên bản đồ
 
-Đây là cách nhập địa chỉ chính, thay cho gõ tay.
+Ô địa chỉ và bản đồ luôn hiện cùng nhau, đổi bên này thì bên kia đổi theo.
 
 1. Ở form địa chỉ hoặc trang đặt hàng, khách bấm "Lấy vị trí hiện tại" hoặc bấm vào bản đồ để ghim. Khách kéo ghim để chỉnh.
-2. Mỗi lần ghim, backend gửi tọa độ cho Nominatim (dịch vụ của OpenStreetMap) để lấy địa chỉ, không gửi tên hay số điện thoại. Địa chỉ tự hiện ra.
-3. Khách thêm số nhà, tầng nếu cần. Phần này được ghép vào trước địa chỉ.
+2. Mỗi lần ghim, backend gửi tọa độ cho Nominatim (dịch vụ của OpenStreetMap) để lấy địa chỉ, rồi tự điền vào ô địa chỉ.
+3. Khách thêm số nhà, tầng vào ô địa chỉ thì ghim giữ nguyên. Khách gõ địa chỉ khác, rồi bấm Enter hoặc rời ô, thì backend gửi địa chỉ đó cho Nominatim để tìm vị trí và ghim nhảy theo. Chữ khách gõ được giữ nguyên.
 4. Khách lưu hoặc đặt hàng. Tọa độ được lưu cùng địa chỉ.
+
+Nominatim nhận tọa độ hoặc địa chỉ khách gõ, không nhận tên hay số điện thoại. Dịch vụ này không cho gửi dữ liệu cá nhân, nên bản demo chỉ dùng địa chỉ mẫu.
 
 **Trường hợp khác:**
 - Không cho phép định vị: khách vẫn bấm vào bản đồ để ghim được.
-- Không tìm được địa chỉ, dịch vụ lỗi hoặc địa chỉ sai: khách tự nhập. Địa chỉ luôn phải có chữ.
+- Ghim xong mà không tìm được địa chỉ, hoặc dịch vụ lỗi: khách tự gõ, ghim vẫn giữ. Địa chỉ luôn phải có chữ.
+- Gõ địa chỉ mà bản đồ không tìm thấy: bỏ ghim cũ và báo cho khách. Khách vẫn lưu được địa chỉ, hoặc tự ghim.
+- Ghim ghi đè chữ khách đã gõ: khách bấm "Dùng lại địa chỉ đã gõ" để lấy lại.
 
 ### NV09 đến NV12, QT05. Chat nội bộ
 

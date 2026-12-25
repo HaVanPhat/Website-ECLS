@@ -1,5 +1,5 @@
 import { useFormContext } from 'react-hook-form'
-import type { ReceiverForm } from '../receiverForm.ts'
+import type { SaveAddressRequest } from '../types.ts'
 import FormField from './FormField.tsx'
 import LocationPicker from './LocationPicker.tsx'
 
@@ -9,7 +9,7 @@ export default function ReceiverFields() {
   const {
     register: field,
     formState: { errors },
-  } = useFormContext<ReceiverForm>()
+  } = useFormContext<SaveAddressRequest>()
 
   return (
     <>
