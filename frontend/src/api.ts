@@ -7,6 +7,7 @@ import type {
   AdminProductPage,
   Category,
   CreateOrderRequest,
+  GoogleSettings,
   LoginResponse,
   MapLocation,
   OrderDetail,
@@ -120,6 +121,15 @@ export function register(fullName: string, email: string, password: string): Pro
 
 export function login(email: string, password: string): Promise<LoginResponse> {
   return postJson('/api/auth/login', { email, password })
+}
+
+export function getGoogleSettings(): Promise<GoogleSettings> {
+  return getJson('/api/auth/google')
+}
+
+// password chỉ cần khi email Google trùng một tài khoản đã có.
+export function loginWithGoogle(idToken: string, password?: string): Promise<LoginResponse> {
+  return postJson('/api/auth/google', { idToken, password })
 }
 
 export function createOrder(request: CreateOrderRequest): Promise<OrderDetail> {

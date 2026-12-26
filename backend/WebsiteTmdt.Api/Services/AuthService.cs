@@ -16,15 +16,24 @@ public class AuthService
 
     private const int TokenHours = 8;
 
+    // Tên ghi vào cột LoginProvider của bảng AspNetUserLogins.
+    private const string GoogleProvider = "Google";
+
     private readonly AppDbContext _db;
     private readonly UserManager<AppUser> _userManager;
     private readonly IConfiguration _configuration;
+    private readonly IGoogleTokenVerifier _googleTokenVerifier;
 
-    public AuthService(AppDbContext db, UserManager<AppUser> userManager, IConfiguration configuration)
+    public AuthService(
+        AppDbContext db,
+        UserManager<AppUser> userManager,
+        IConfiguration configuration,
+        IGoogleTokenVerifier googleTokenVerifier)
     {
         _db = db;
         _userManager = userManager;
         _configuration = configuration;
+        _googleTokenVerifier = googleTokenVerifier;
     }
 
     // Trả null khi email đã có người dùng.
@@ -67,20 +76,113 @@ public class AuthService
     public async Task<LoginResponse?> LoginAsync(LoginRequest request)
     {
         var user = await _userManager.FindByEmailAsync(request.Email.Trim());
-        if (user == null || await _userManager.IsLockedOutAsync(user))
+        if (user == null || !await CheckPasswordAsync(user, request.Password))
         {
             return null;
         }
 
-        if (!await _userManager.CheckPasswordAsync(user, request.Password))
+        return await CreateLoginResponseAsync(user);
+    }
+
+    // LoginResponse chỉ có khi kết quả là Success.
+    public async Task<(GoogleLoginStatus Status, LoginResponse? Response)> LoginWithGoogleAsync(GoogleLoginRequest request)
+    {
+        var google = await _googleTokenVerifier.VerifyAsync(request.IdToken);
+        if (google == null)
+        {
+            return (GoogleLoginStatus.InvalidToken, null);
+        }
+
+        // Tìm theo mã tài khoản Google trước, vì email có thể đổi còn mã này thì không.
+        var linkedUser = await _userManager.FindByLoginAsync(GoogleProvider, google.Subject);
+        var user = linkedUser ?? await _userManager.FindByEmailAsync(google.Email);
+
+        if (user == null)
+        {
+            user = await CreateGoogleCustomerAsync(google);
+            return (GoogleLoginStatus.Success, await CreateLoginResponseAsync(user));
+        }
+
+        // Tài khoản nhiều quyền chỉ vào bằng mật khẩu, để mất tài khoản Google không kéo theo mất trang quản trị.
+        if (await _userManager.IsInRoleAsync(user, AppRoles.Staff))
+        {
+            return (GoogleLoginStatus.StaffNotAllowed, null);
+        }
+
+        if (linkedUser == null)
+        {
+            // Lúc đăng ký web không xác minh email, nên tài khoản trùng email có thể do người khác tạo.
+            // Vì vậy không tự liên kết, mà đòi mật khẩu để chắc là cùng một người.
+            if (string.IsNullOrEmpty(request.Password))
+            {
+                return (GoogleLoginStatus.PasswordRequired, null);
+            }
+
+            if (!await CheckPasswordAsync(user, request.Password))
+            {
+                return (GoogleLoginStatus.WrongPasswordOrLocked, null);
+            }
+
+            await LinkGoogleAsync(user, google);
+        }
+        else if (await _userManager.IsLockedOutAsync(user))
+        {
+            return (GoogleLoginStatus.WrongPasswordOrLocked, null);
+        }
+
+        return (GoogleLoginStatus.Success, await CreateLoginResponseAsync(user));
+    }
+
+    // Tài khoản tạo bằng Google không có mật khẩu, và luôn là khách hàng.
+    private async Task<AppUser> CreateGoogleCustomerAsync(GoogleAccount google)
+    {
+        // Có tài khoản Google không đặt tên, khi đó dùng tạm email. Cột FullName chỉ chứa 100 ký tự.
+        var fullName = string.IsNullOrWhiteSpace(google.Name) ? google.Email : google.Name.Trim();
+        var user = new AppUser
+        {
+            FullName = fullName.Length > 100 ? fullName[..100] : fullName,
+            Email = google.Email,
+            UserName = google.Email
+        };
+
+        // Ba lần lưu trong một transaction, để không có tài khoản thiếu vai trò hoặc thiếu liên kết Google.
+        await using var transaction = await _db.Database.BeginTransactionAsync();
+        (await _userManager.CreateAsync(user)).ThrowIfFailed();
+        (await _userManager.AddToRoleAsync(user, AppRoles.Customer)).ThrowIfFailed();
+        await LinkGoogleAsync(user, google);
+        await transaction.CommitAsync();
+
+        return user;
+    }
+
+    // Thêm một dòng vào bảng AspNetUserLogins.
+    private async Task LinkGoogleAsync(AppUser user, GoogleAccount google)
+    {
+        var login = new UserLoginInfo(GoogleProvider, google.Subject, GoogleProvider);
+        (await _userManager.AddLoginAsync(user, login)).ThrowIfFailed();
+    }
+
+    // Trả false khi sai mật khẩu hoặc tài khoản đang bị khóa.
+    private async Task<bool> CheckPasswordAsync(AppUser user, string password)
+    {
+        if (await _userManager.IsLockedOutAsync(user))
+        {
+            return false;
+        }
+
+        if (!await _userManager.CheckPasswordAsync(user, password))
         {
             // Đếm số lần sai, đủ số lần cài trong Program.cs thì Identity tự khóa tạm.
             await _userManager.AccessFailedAsync(user);
-            return null;
+            return false;
         }
 
         await _userManager.ResetAccessFailedCountAsync(user);
+        return true;
+    }
 
+    private async Task<LoginResponse> CreateLoginResponseAsync(AppUser user)
+    {
         var roles = (await _userManager.GetRolesAsync(user)).ToList();
         var expiresAt = DateTime.UtcNow.AddHours(TokenHours);
         return new LoginResponse

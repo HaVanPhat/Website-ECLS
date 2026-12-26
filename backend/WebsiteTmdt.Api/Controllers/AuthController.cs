@@ -9,10 +9,12 @@ namespace WebsiteTmdt.Api.Controllers;
 public class AuthController : ControllerBase
 {
     private readonly AuthService _authService;
+    private readonly IConfiguration _configuration;
 
-    public AuthController(AuthService authService)
+    public AuthController(AuthService authService, IConfiguration configuration)
     {
         _authService = authService;
+        _configuration = configuration;
     }
 
     // Chỉ tạo tài khoản khách. Tài khoản nhân viên do quản trị viên tạo.
@@ -42,5 +44,37 @@ public class AuthController : ControllerBase
         }
 
         return response;
+    }
+
+    // Client ID là mã công khai, nên ai cũng xem được. Để ở backend cho chỉ phải cài một chỗ.
+    [HttpGet("google")]
+    public ActionResult<GoogleSettingsDto> GetGoogleSettings()
+    {
+        var clientId = _configuration["Google:ClientId"];
+        return new GoogleSettingsDto { ClientId = string.IsNullOrWhiteSpace(clientId) ? null : clientId };
+    }
+
+    // Chỉ dành cho khách. Chưa có tài khoản thì tự tạo.
+    [HttpPost("google")]
+    public async Task<ActionResult<LoginResponse>> LoginWithGoogle(GoogleLoginRequest request)
+    {
+        var (status, response) = await _authService.LoginWithGoogleAsync(request);
+        return status switch
+        {
+            GoogleLoginStatus.Success => response!,
+            // Frontend thấy mã 409 thì hiện ô nhập mật khẩu.
+            GoogleLoginStatus.PasswordRequired => Problem(
+                detail: "Email này đã có tài khoản. Nhập mật khẩu của tài khoản đó để liên kết với Google.",
+                statusCode: StatusCodes.Status409Conflict),
+            GoogleLoginStatus.WrongPasswordOrLocked => Problem(
+                detail: "Mật khẩu không đúng, hoặc tài khoản đang bị khóa.",
+                statusCode: StatusCodes.Status401Unauthorized),
+            GoogleLoginStatus.StaffNotAllowed => Problem(
+                detail: "Tài khoản nhân viên và quản trị viên phải đăng nhập bằng email và mật khẩu.",
+                statusCode: StatusCodes.Status401Unauthorized),
+            _ => Problem(
+                detail: "Không xác nhận được tài khoản Google. Vui lòng thử lại.",
+                statusCode: StatusCodes.Status401Unauthorized)
+        };
     }
 }

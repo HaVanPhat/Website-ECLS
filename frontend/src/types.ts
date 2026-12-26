@@ -234,3 +234,8 @@ export type LoginResponse = {
   expiresAt: string
   user: User
 }
+
+export type GoogleSettings = {
+  // null khi backend chưa cài Client ID.
+  clientId: string | null
+}
