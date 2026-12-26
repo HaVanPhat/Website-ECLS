@@ -1,6 +1,6 @@
 # Thiết kế database
 
-> Trạng thái: bản 6, cập nhật 25/12/2026: thêm bảng `CustomerAddresses`, thêm tọa độ và ghi chú địa chỉ vào `CustomerAddresses` và `Orders`. Dựa trên `docs/use-case.md` bản 11. Đã tạo database trên máy: EF Core tạo bảng từ code bằng migration.
+> Trạng thái: bản 7, cập nhật 26/12/2026: ghi thêm bảng `AspNetUserLogins` dùng cho đăng nhập Google. Dựa trên `docs/use-case.md` bản 14. Đã tạo database trên máy: EF Core tạo bảng từ code bằng migration.
 
 ## 1. Đọc trước khi xem bảng
 
@@ -57,7 +57,7 @@ Ví dụ:
 
 Quản trị viên được gán cả `Staff` và `Admin`, nên tự động làm được mọi việc của nhân viên.
 
-**Vì sao không có bảng nhân viên và quản trị riêng?** Ai cũng đăng nhập bằng email và mật khẩu, chỉ khác vai trò. Nếu tách bảng thì phải làm đăng nhập nhiều lần, và khi nhân viên lên quản trị viên phải chuyển dữ liệu sang bảng khác. Dùng chung thì chỉ cần thêm một vai trò.
+**Vì sao không có bảng nhân viên và quản trị riêng?** Ai cũng dùng chung một kiểu tài khoản, chỉ khác vai trò. Nếu tách bảng thì phải làm đăng nhập nhiều lần, và khi nhân viên lên quản trị viên phải chuyển dữ liệu sang bảng khác. Dùng chung thì chỉ cần thêm một vai trò.
 
 Tài khoản chỉ bị khóa, không bị xóa, để đơn hàng, công việc và tin nhắn cũ vẫn còn người liên quan.
 
@@ -461,6 +461,7 @@ Khi xóa dữ liệu:
 | KH07 | Tạo `Orders`, `OrderItems`, `OrderStatusHistories`; trừ `ProductVariants.StockQuantity`. Đọc `CustomerAddresses` để chọn địa chỉ |
 | KH13 | `CustomerAddresses`, lọc theo `CustomerId` |
 | KH14 | `Latitude`, `Longitude` của `CustomerAddresses` và `Orders` |
+| KH15 | Không đọc database, thông tin lấy từ lần đăng nhập |
 | KH08, KH12 | `Orders`, `OrderItems`, lọc theo `CustomerId` |
 | KH09, NV03 | `Orders.Status`, `Orders.CancelReason`, `OrderStatusHistories`; cộng lại tồn kho theo `OrderItems` |
 | KH10 | `Products`, `ProductVariants`, `Categories`. Không lưu lịch sử chatbot |
