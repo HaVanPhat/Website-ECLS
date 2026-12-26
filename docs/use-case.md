@@ -1,6 +1,6 @@
 # Danh sách use case
 
-> Trạng thái: bản 22, cập nhật 26/12/2026: công việc phải được quản trị viên duyệt mới hoàn thành (NV08, QT07, H13); ghim file giao việc và nộp file báo cáo, mọi nhân viên xem được (NV07, NV08, H14). Dùng để thiết kế database. Các quyết định ở mục 7 đều đã chốt.
+> Trạng thái: bản 23, cập nhật 26/12/2026: thêm trạng thái "Chưa xem" và số việc chưa xem trên menu (NV07, H15); công việc phải được quản trị viên duyệt mới hoàn thành (NV08, QT07, H13); ghim file giao việc và nộp file báo cáo, mọi nhân viên xem được (NV07, NV08, H14). Dùng để thiết kế database. Các quyết định ở mục 7 đều đã chốt.
 
 **Use case** là một việc mà người dùng làm được trên hệ thống để đạt một mục đích, ví dụ "Đặt hàng". Nó mô tả người dùng làm gì, chưa nói tới code hay bảng dữ liệu.
 
@@ -47,7 +47,7 @@ Chatbot không đặt hàng và không thêm sản phẩm vào giỏ.
 | NV04 | Quản lý danh mục | Thêm, sửa danh mục. Chỉ xóa được danh mục chưa có sản phẩm |
 | NV05 | Quản lý sản phẩm | Thêm, sửa thông tin, đơn vị tính, phân loại và giá; tải ảnh; ẩn hoặc hiện sản phẩm, phân loại |
 | NV06 | Cập nhật tồn kho | Sửa số lượng còn lại của từng phân loại |
-| NV07 | Xem công việc | Xem ghi chú, hạn, trạng thái, tải file giao việc và file báo cáo. Mặc định hiện việc của mình, chọn được "Việc của mọi người". Lý do trả lại chỉ người làm và Quản trị viên thấy |
+| NV07 | Xem công việc | Xem ghi chú, hạn, trạng thái, tải file giao việc và file báo cáo. Mặc định hiện việc của mình, chọn được "Việc của mọi người". Lý do trả lại chỉ người làm và Quản trị viên thấy. Nút "Quản trị" và mục "Công việc" hiện số việc chưa xem của mình, tự đánh dấu đã xem hoặc chưa xem được |
 | NV08 | Gửi kiểm tra công việc | Làm xong thì bấm "Gửi kiểm tra" để quản trị viên duyệt, kèm file báo cáo nếu có. Chỉ gửi được việc của mình. Không tự đánh dấu hoàn thành được |
 | NV09 | Chat riêng | Nhắn tin với một nhân viên khác. Mỗi cặp chỉ có một cuộc trò chuyện |
 | NV10 | Tạo và quản lý nhóm chat | Tạo nhóm, mời nhiều nhân viên. Người tạo được đổi tên, xóa thành viên và xóa nhóm |
@@ -179,19 +179,26 @@ Backend chỉ gửi tọa độ hoặc địa chỉ khách gõ cho Nominatim (d�
 
 | Từ | Sang | Ai làm |
 |---|---|---|
-| (việc mới) | Chưa hoàn thành | Quản trị viên giao việc |
-| Chưa hoàn thành, Quá hạn | Đang kiểm tra | Người được giao bấm "Gửi kiểm tra" |
+| (việc mới) | Chưa xem | Quản trị viên giao việc |
+| Chưa xem | Chưa hoàn thành | Người được giao bấm "Đánh dấu đã xem" |
+| Chưa hoàn thành | Chưa xem | Người được giao bấm "Đánh dấu chưa xem", hoặc Quản trị viên giao sang người khác |
+| Chưa xem, Chưa hoàn thành, Quá hạn | Đang kiểm tra | Người được giao bấm "Gửi kiểm tra" |
 | Đang kiểm tra | Đã hoàn thành | Quản trị viên bấm "Duyệt" |
-| Đang kiểm tra | Chưa hoàn thành | Quản trị viên bấm "Trả lại" và nhập lý do |
+| Đang kiểm tra | Chưa xem | Quản trị viên bấm "Trả lại" và nhập lý do |
 
-"Quá hạn" do hệ thống tự tính: việc chưa hoàn thành mà đã qua hạn. Việc đang kiểm tra thì không tính quá hạn.
+"Quá hạn" do hệ thống tự tính: việc chưa xem hoặc chưa hoàn thành mà đã qua hạn. Việc vừa quá hạn vừa chưa xem thì hiện cả hai nhãn. Việc đang kiểm tra thì không tính quá hạn.
 
-Màu của nhãn: Chưa hoàn thành xám, Quá hạn đỏ, Đang kiểm tra vàng, Đã hoàn thành xanh lá.
+Màu của nhãn: Chưa xem xanh lam, Chưa hoàn thành xám, Quá hạn đỏ, Đang kiểm tra vàng, Đã hoàn thành xanh lá.
 
 **Trường hợp khác:**
 - Người khác vừa đổi trạng thái: báo lỗi và hiện trạng thái mới.
 - Quản trị viên nhận việc cũng phải gửi kiểm tra, rồi mới duyệt được, kể cả việc của chính mình.
 - Việc bị trả lại sau khi đã qua hạn thì lại hiện "Quá hạn".
+
+**Số việc chưa xem:**
+- Chỉ đếm việc được giao cho chính người đang đăng nhập. Bằng 0 thì không hiện, trên 9 thì hiện "9+".
+- Tự cập nhật mỗi 30 giây và ngay sau mỗi thao tác.
+- Chỉ người được giao đánh dấu được, Quản trị viên cũng không làm thay. Không ghi vào Lịch sử.
 
 **File của công việc:**
 - Mỗi việc có tối đa hai file: file giao việc do Quản trị viên ghim và file báo cáo do người làm nộp. Cả hai đều không bắt buộc.
@@ -245,6 +252,7 @@ Có 3 loại cuộc trò chuyện, đều chỉ gửi tin nhắn văn bản:
 | H12 | Khách có được chat với nhau không? | Không. Khách hỏi chatbot về sản phẩm và đơn hàng, chat nội bộ chỉ dành cho nhân viên | Đã chốt |
 | H13 | Nhân viên có tự đánh dấu việc đã hoàn thành được không? | Không. Nhân viên gửi kiểm tra, quản trị viên duyệt hoặc trả lại | Đã chốt |
 | H14 | Nhân viên có xem được file công việc của nhau không? | Có, mọi nhân viên đọc và tải được | Đã chốt |
+| H15 | Nhân viên có tự chuyển việc về "Chưa xem" được không? | Có, với việc của mình chưa gửi kiểm tra. Khi đó số thông báo tăng lại | Đã chốt |
 
 ## 8. Không làm trong bản thực tập
 

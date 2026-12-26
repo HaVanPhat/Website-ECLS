@@ -40,7 +40,7 @@ public class WorkTask
     // DateOnly vì hạn chỉ tính theo ngày, không cần giờ.
     public DateOnly DueDate { get; set; }
 
-    public WorkTaskStatus Status { get; set; } = WorkTaskStatus.Todo;
+    public WorkTaskStatus Status { get; set; } = WorkTaskStatus.Unseen;
 
     // Lý do của lần trả lại gần nhất, để người làm biết cần sửa gì. null là chưa bị trả lại lần nào.
     [MaxLength(500)]

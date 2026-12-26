@@ -37,8 +37,11 @@ public class AuthorizationTests : IClassFixture<ApiFactory>
         { "GET", "/api/admin/accounts/1" },
         { "GET", "/api/admin/activities?from=2026-12-01&to=2026-12-31" },
         { "GET", "/api/admin/tasks" },
+        { "GET", "/api/admin/tasks/unseen-count" },
         { "GET", "/api/admin/tasks/1/attachment" },
         { "GET", "/api/admin/tasks/1/report" },
+        { "POST", "/api/admin/tasks/1/seen" },
+        { "POST", "/api/admin/tasks/1/unseen" },
         { "POST", "/api/admin/tasks/1/submit" }
     };
 

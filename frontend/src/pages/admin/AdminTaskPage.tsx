@@ -43,6 +43,8 @@ export default function AdminTaskPage() {
   const tasksQuery = useQuery({
     queryKey: ['work-tasks', userId, assigneeId, state, page],
     queryFn: () => getWorkTasks(assigneeId, state, page),
+    // Cùng nhịp với số việc chưa xem trên menu, để số vừa tăng thì việc mới cũng hiện. Đang lỗi thì thử lại sớm hơn.
+    refetchInterval: (query) => (query.state.error ? 3000 : 30_000),
   })
   // Backend chỉ cho quản trị viên lấy danh sách này.
   const assigneesQuery = useQuery({ queryKey: ['assignees'], queryFn: getAssignees, enabled: isAdmin })

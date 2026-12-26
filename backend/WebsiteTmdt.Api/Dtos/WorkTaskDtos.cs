@@ -7,6 +7,7 @@ namespace WebsiteTmdt.Api.Dtos;
 // được tính từ hạn chứ không lưu trong database.
 public enum WorkTaskState
 {
+    Unseen,
     Todo,
     Overdue,
     InReview,
@@ -38,6 +39,9 @@ public class WorkTaskDto
     public required string CreatedByName { get; set; }
     public required DateOnly DueDate { get; set; }
     public required WorkTaskState State { get; set; }
+
+    // Nằm riêng vì một việc có thể vừa quá hạn vừa chưa xem.
+    public required bool IsUnseen { get; set; }
 
     // Chỉ người làm và quản trị viên nhận được. Với người khác thì luôn là null.
     public required string? ReturnReason { get; set; }

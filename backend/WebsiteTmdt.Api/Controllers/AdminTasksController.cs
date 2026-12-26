@@ -7,7 +7,7 @@ using WebsiteTmdt.Api.Services;
 
 namespace WebsiteTmdt.Api.Controllers;
 
-// Công việc nội bộ. Nhân viên xem mọi việc và file kèm theo, gửi kiểm tra việc của mình.
+// Công việc nội bộ. Nhân viên xem mọi việc và file kèm theo, đánh dấu đã xem và gửi kiểm tra việc của mình.
 // Tạo, sửa, duyệt và trả lại có thêm Authorize riêng, đòi vai trò Admin.
 [Authorize(Roles = AppRoles.Staff)]
 [ApiController]
@@ -28,6 +28,13 @@ public class AdminTasksController : ControllerBase
     public async Task<ActionResult<PagedResult<WorkTaskDto>>> GetList([FromQuery] WorkTaskQuery query)
     {
         return await _workTaskService.GetListAsync(query, CurrentUserId, User.IsInRole(AppRoles.Admin));
+    }
+
+    // Số việc chưa xem của người đang đăng nhập.
+    [HttpGet("unseen-count")]
+    public async Task<ActionResult<int>> GetUnseenCount()
+    {
+        return await _workTaskService.CountUnseenAsync(CurrentUserId);
     }
 
     // Những người giao việc được, dùng cho ô chọn người làm.
@@ -65,6 +72,20 @@ public class AdminTasksController : ControllerBase
     public async Task<IActionResult> GetReport(int id)
     {
         return ToFileResponse(await _workTaskService.OpenFileAsync(id, isReport: true));
+    }
+
+    [HttpPost("{id:int}/seen")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    public async Task<IActionResult> MarkSeen(int id)
+    {
+        return ToResponse(await _workTaskService.SetSeenAsync(id, CurrentUserId, isSeen: true));
+    }
+
+    [HttpPost("{id:int}/unseen")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    public async Task<IActionResult> MarkUnseen(int id)
+    {
+        return ToResponse(await _workTaskService.SetSeenAsync(id, CurrentUserId, isSeen: false));
     }
 
     // Người làm báo đã làm xong và chờ duyệt, có thể kèm file báo cáo.

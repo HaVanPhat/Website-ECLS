@@ -1,6 +1,7 @@
 import { Link, useLocation } from 'react-router'
 import { useAuthStore, useIsStaff } from '../authStore.ts'
 import { useCartItems } from '../cartStore.ts'
+import { useUnseenTaskCount } from '../useUnseenTaskCount.ts'
 import HeaderToggle from './HeaderToggle.tsx'
 import MainNav from './MainNav.tsx'
 import SearchBox from './SearchBox.tsx'
@@ -12,6 +13,7 @@ export default function Header() {
   const isStaff = useIsStaff()
   // Số món khác nhau trong giỏ, không phải tổng số lượng.
   const cartCount = useCartItems().length
+  const unseenCount = useUnseenTaskCount()
   const location = useLocation()
 
   // Nhớ trang đang xem để đăng nhập xong thì quay lại đúng trang đó.
@@ -41,7 +43,9 @@ export default function Header() {
 
           <div className="ml-auto flex flex-wrap items-center justify-end gap-2 text-sm whitespace-nowrap md:text-base">
             {isStaff ? (
-              <HeaderToggle to="/admin">Quản trị</HeaderToggle>
+              <HeaderToggle to="/admin" unseenCount={unseenCount}>
+                Quản trị
+              </HeaderToggle>
             ) : (
               <HeaderToggle to="/cart">
                 <svg viewBox="0 0 24 24" aria-hidden="true" className="w-5">

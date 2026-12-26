@@ -6,10 +6,13 @@ using WebsiteTmdt.Api.Models;
 
 namespace WebsiteTmdt.Api.Services;
 
-// Công việc nội bộ. Đường đi của một việc: Todo, người làm gửi kiểm tra thì sang InReview,
-// quản trị viên duyệt thì sang Done, trả lại thì về Todo.
+// Công việc nội bộ. Đường đi của một việc: mới giao là Unseen, người làm đã xem thì sang Todo,
+// gửi kiểm tra thì sang InReview, quản trị viên duyệt thì sang Done, trả lại thì về Unseen.
 public class WorkTaskService
 {
+    // Việc còn phải làm. Chỉ các trạng thái này mới sửa được, gửi kiểm tra được và tính quá hạn.
+    private static readonly WorkTaskStatus[] OpenStatuses = [WorkTaskStatus.Unseen, WorkTaskStatus.Todo];
+
     private readonly AppDbContext _db;
     private readonly ActivityLogger _activityLogger;
     private readonly TaskFileStorage _fileStorage;
@@ -36,8 +39,10 @@ public class WorkTaskService
 
         tasks = query.State switch
         {
+            // Gồm cả việc quá hạn mà chưa xem, để khớp với số thông báo.
+            WorkTaskState.Unseen => tasks.Where(t => t.Status == WorkTaskStatus.Unseen),
             WorkTaskState.Todo => tasks.Where(t => t.Status == WorkTaskStatus.Todo && t.DueDate >= today),
-            WorkTaskState.Overdue => tasks.Where(t => t.Status == WorkTaskStatus.Todo && t.DueDate < today),
+            WorkTaskState.Overdue => tasks.Where(t => OpenStatuses.Contains(t.Status) && t.DueDate < today),
             WorkTaskState.InReview => tasks.Where(t => t.Status == WorkTaskStatus.InReview),
             WorkTaskState.Done => tasks.Where(t => t.Status == WorkTaskStatus.Done),
             _ => tasks
@@ -66,7 +71,9 @@ public class WorkTaskService
                 State = t.Status == WorkTaskStatus.Done ? WorkTaskState.Done
                     : t.Status == WorkTaskStatus.InReview ? WorkTaskState.InReview
                     : t.DueDate < today ? WorkTaskState.Overdue
+                    : t.Status == WorkTaskStatus.Unseen ? WorkTaskState.Unseen
                     : WorkTaskState.Todo,
+                IsUnseen = t.Status == WorkTaskStatus.Unseen,
                 ReturnReason = isAdmin || t.AssigneeId == userId ? t.ReturnReason : null,
                 CreatedAt = t.CreatedAt
             })
@@ -79,6 +86,12 @@ public class WorkTaskService
             PageSize = query.PageSize,
             TotalItems = totalItems
         };
+    }
+
+    // Số việc chưa xem của chính người này, hiện trên nút Quản trị và mục Công việc.
+    public async Task<int> CountUnseenAsync(int userId)
+    {
+        return await _db.WorkTasks.CountAsync(t => t.AssigneeId == userId && t.Status == WorkTaskStatus.Unseen);
     }
 
     public async Task<List<AssigneeDto>> GetAssigneesAsync()
@@ -166,11 +179,14 @@ public class WorkTaskService
 
         await using var transaction = await _db.Database.BeginTransactionAsync();
         var updated = await _db.WorkTasks
-            .Where(t => t.Id == id && t.Status == WorkTaskStatus.Todo)
+            .Where(t => t.Id == id && OpenStatuses.Contains(t.Status))
             .ExecuteUpdateAsync(set =>
             {
                 set.SetProperty(t => t.Title, title)
                     .SetProperty(t => t.Description, description)
+                    // Đổi sang người khác thì người mới chưa xem việc này.
+                    .SetProperty(t => t.Status,
+                        t => t.AssigneeId == request.AssigneeId!.Value ? t.Status : WorkTaskStatus.Unseen)
                     .SetProperty(t => t.AssigneeId, request.AssigneeId!.Value)
                     .SetProperty(t => t.DueDate, request.DueDate!.Value);
                 if (changesAttachment)
@@ -219,7 +235,25 @@ public class WorkTaskService
         return content == null ? null : (content, file.Name!);
     }
 
-    // Người làm báo đã làm xong, có thể kèm file báo cáo.
+    // Người làm tự chuyển việc của mình qua lại giữa "Chưa xem" và "Chưa hoàn thành".
+    // Không ghi nhật ký, vì đây chỉ là đánh dấu cho riêng họ.
+    public async Task<WorkTaskResult> SetSeenAsync(int id, int userId, bool isSeen)
+    {
+        var tasks = _db.WorkTasks.Where(t => t.Id == id && t.AssigneeId == userId);
+        if (!await tasks.AnyAsync())
+        {
+            return WorkTaskResult.NotFound;
+        }
+
+        var status = isSeen ? WorkTaskStatus.Todo : WorkTaskStatus.Unseen;
+        var updated = await tasks
+            .Where(t => OpenStatuses.Contains(t.Status))
+            .ExecuteUpdateAsync(set => set.SetProperty(t => t.Status, status));
+
+        return updated == 0 ? WorkTaskResult.WrongStatus : WorkTaskResult.Success;
+    }
+
+    // Người làm báo đã làm xong, có thể kèm file báo cáo. Chưa đánh dấu đã xem vẫn gửi được.
     // Việc của người khác thì coi như không tìm thấy, kể cả với quản trị viên.
     public async Task<WorkTaskResult> SubmitAsync(int id, int userId, IFormFile? report)
     {
@@ -241,7 +275,7 @@ public class WorkTaskService
         var reportName = storedName == null ? null : GetOriginalName(report!);
         var result = await ChangeStatusAsync(
             _db.WorkTasks.Where(t => t.Id == id && t.AssigneeId == userId),
-            WorkTaskStatus.Todo, WorkTaskStatus.InReview, ActivityAction.TaskSubmitted,
+            OpenStatuses, WorkTaskStatus.InReview, ActivityAction.TaskSubmitted,
             set =>
             {
                 if (storedName != null)
@@ -263,21 +297,22 @@ public class WorkTaskService
     {
         return await ChangeStatusAsync(
             _db.WorkTasks.Where(t => t.Id == id),
-            WorkTaskStatus.InReview, WorkTaskStatus.Done, ActivityAction.TaskApproved);
+            [WorkTaskStatus.InReview], WorkTaskStatus.Done, ActivityAction.TaskApproved);
     }
 
+    // Về "Chưa xem" để người làm nhận được thông báo.
     // Lý do được giữ tới lần trả lại sau, để lúc duyệt lại còn biết lần trước cần sửa gì.
     public async Task<WorkTaskResult> ReturnAsync(int id, string reason)
     {
         return await ChangeStatusAsync(
             _db.WorkTasks.Where(t => t.Id == id),
-            WorkTaskStatus.InReview, WorkTaskStatus.Todo, ActivityAction.TaskReturned,
+            [WorkTaskStatus.InReview], WorkTaskStatus.Unseen, ActivityAction.TaskReturned,
             set => set.SetProperty(t => t.ReturnReason, reason.Trim()));
     }
 
     // setMore là các cột cần đổi thêm cùng lúc với trạng thái.
     private async Task<WorkTaskResult> ChangeStatusAsync(
-        IQueryable<WorkTask> taskQuery, WorkTaskStatus from, WorkTaskStatus to,
+        IQueryable<WorkTask> taskQuery, WorkTaskStatus[] from, WorkTaskStatus to,
         ActivityAction action, Action<UpdateSettersBuilder<WorkTask>>? setMore = null)
     {
         var task = await taskQuery.Select(t => new { t.Id, t.Title }).SingleOrDefaultAsync();
@@ -289,7 +324,7 @@ public class WorkTaskService
         // Kiểm tra trạng thái ngay trong câu UPDATE. Hai người cùng bấm thì chỉ một người thành công.
         await using var transaction = await _db.Database.BeginTransactionAsync();
         var updated = await taskQuery
-            .Where(t => t.Status == from)
+            .Where(t => from.Contains(t.Status))
             .ExecuteUpdateAsync(set =>
             {
                 set.SetProperty(t => t.Status, to);

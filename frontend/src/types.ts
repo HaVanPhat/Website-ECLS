@@ -329,7 +329,7 @@ export type ActivityPage = {
 }
 
 // Overdue do backend tính từ hạn, không ai bấm chọn.
-export type WorkTaskState = 'Todo' | 'Overdue' | 'InReview' | 'Done'
+export type WorkTaskState = 'Unseen' | 'Todo' | 'Overdue' | 'InReview' | 'Done'
 
 export type WorkTask = {
   id: number
@@ -345,6 +345,8 @@ export type WorkTask = {
   // Chỉ có ngày, ví dụ "2026-12-31".
   dueDate: string
   state: WorkTaskState
+  // Nằm riêng vì một việc có thể vừa quá hạn vừa chưa xem.
+  isUnseen: boolean
   // Lý do của lần trả lại gần nhất. Chỉ người làm và quản trị viên nhận được, người khác thì luôn là null.
   returnReason: string | null
   createdAt: string
