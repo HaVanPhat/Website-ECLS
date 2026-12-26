@@ -29,6 +29,22 @@ public class LoginRequest
     public string Password { get; set; } = "";
 }
 
+public class GoogleLoginRequest
+{
+    // Giấy xác nhận do Google cấp sau khi người dùng chọn tài khoản. Backend phải kiểm tra lại mới tin.
+    [Required(ErrorMessage = "Thiếu thông tin từ Google.")]
+    public string IdToken { get; set; } = "";
+
+    // Chỉ cần khi email này đã có tài khoản và chưa liên kết với Google.
+    public string? Password { get; set; }
+}
+
+// Frontend cần Client ID để hiện nút Google. null nghĩa là chưa cài, khi đó ẩn nút.
+public class GoogleSettingsDto
+{
+    public required string? ClientId { get; set; }
+}
+
 // Trả về khi đăng nhập đúng. Frontend giữ Token và gửi kèm mỗi lần gọi API.
 public class LoginResponse
 {

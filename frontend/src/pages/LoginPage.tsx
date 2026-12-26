@@ -3,6 +3,7 @@ import { Link, Navigate, useLocation } from 'react-router'
 import { login } from '../api.ts'
 import { useAuthStore } from '../authStore.ts'
 import FormField from '../components/FormField.tsx'
+import GoogleLogin from '../components/GoogleLogin.tsx'
 
 type LoginForm = {
   email: string
@@ -69,6 +70,8 @@ export default function LoginPage() {
           {isSubmitting ? 'Đang đăng nhập...' : 'Đăng nhập'}
         </button>
       </form>
+
+      <GoogleLogin />
 
       <p className="mt-4 text-center">
         Chưa có tài khoản?{' '}

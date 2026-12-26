@@ -66,6 +66,7 @@ builder.Services.AddScoped<AddressService>();
 builder.Services.AddScoped<OrderService>();
 builder.Services.AddScoped<OrderManagementService>();
 builder.Services.AddScoped<AuthService>();
+builder.Services.AddScoped<IGoogleTokenVerifier, GoogleTokenVerifier>();
 
 // Dịch vụ đổi tọa độ thành địa chỉ. AddHttpClient lo việc tạo và dùng lại kết nối.
 builder.Services.AddMemoryCache();

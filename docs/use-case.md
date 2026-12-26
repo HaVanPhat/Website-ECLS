@@ -21,8 +21,8 @@ Quản trị viên làm được mọi việc của Nhân viên. Mục 3 áp d�
 | KH01 | Xem sản phẩm theo danh mục | Không | Xem danh sách có phân trang, không hiện sản phẩm đã ẩn hoặc có mọi phân loại đều bị ẩn |
 | KH02 | Tìm kiếm sản phẩm | Không | Tìm theo tên sản phẩm, không phân biệt dấu và chữ hoa, chữ thường |
 | KH03 | Xem chi tiết sản phẩm | Không | Xem ảnh, mô tả, cơ sở sản xuất; chọn phân loại (ví dụ 100g, 500g) để xem giá, còn hàng hay hết |
-| KH04 | Đăng ký tài khoản | Không | Nhập họ tên, email và mật khẩu từ 8 ký tự. Mỗi email chỉ đăng ký được một tài khoản |
-| KH05 | Đăng nhập, đăng xuất | | Nhân viên và Quản trị viên cũng dùng chức năng này. Nhập sai mật khẩu 5 lần thì bị khóa 5 phút. Mỗi lần đăng nhập có hạn 8 giờ. Trình duyệt hỏi lưu mật khẩu và tự điền lần sau, web không tự lưu mật khẩu. Nhân viên có thêm nút "Đổi tài khoản" |
+| KH04 | Đăng ký tài khoản | Không | Nhập họ tên, email và mật khẩu từ 8 ký tự. Mỗi email chỉ đăng ký được một tài khoản. Đăng nhập bằng Google lần đầu thì tự có tài khoản khách |
+| KH05 | Đăng nhập, đăng xuất | | Nhân viên và Quản trị viên cũng dùng chức năng này. Nhập sai mật khẩu 5 lần thì bị khóa 5 phút. Mỗi lần đăng nhập có hạn 8 giờ. Trình duyệt hỏi lưu mật khẩu và tự điền lần sau, web không tự lưu mật khẩu. Nhân viên có thêm nút "Đổi tài khoản". Khách đăng nhập được bằng Google; email đã có tài khoản thì nhập mật khẩu một lần để liên kết. Nhân viên và Quản trị viên không dùng được Google |
 | KH06 | Quản lý giỏ hàng | Không | Thêm sản phẩm theo phân loại đã chọn, đổi số lượng, xóa. Giỏ lưu trên trình duyệt, mỗi tài khoản một giỏ riêng. Món chọn lúc chưa đăng nhập được gộp vào giỏ của khách khi đăng nhập. Nhân viên và Quản trị viên không có giỏ hàng |
 | KH07 | Đặt hàng COD | Có | Nhập thông tin nhận hàng và đặt đơn, trả tiền khi nhận |
 | KH08 | Theo dõi đơn hàng | Có | Xem danh sách, chi tiết và trạng thái đơn của chính mình |

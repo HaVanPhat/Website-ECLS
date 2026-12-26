@@ -31,7 +31,7 @@ ASP.NET Core Identity tạo sẵn bảng này. Dưới đây chỉ ghi các cộ
 |---|---|---|---|
 | Id | int | Không | PK. Mặc định của Identity là chuỗi, mình đổi sang số cho ngắn và dễ đọc |
 | Email, UserName | nvarchar(256) | Có | Dùng email làm tên đăng nhập. Backend bắt buộc nhập và không cho trùng |
-| PasswordHash | nvarchar(max) | Có | Mật khẩu đã băm, Identity tự xử lý |
+| PasswordHash | nvarchar(max) | Có | Mật khẩu đã băm, Identity tự xử lý. Để trống khi tài khoản được tạo bằng Google |
 | LockoutEnd | datetimeoffset | Có | Khóa tài khoản tới thời điểm này. Dùng khi quản trị viên khóa nhân viên, và khi khóa tạm 5 phút vì nhập sai mật khẩu 5 lần |
 | FullName | nvarchar(100) | Không | **Cột tự thêm** |
 | CreatedAt | datetime2 | Không | **Cột tự thêm** |
@@ -60,6 +60,17 @@ Quản trị viên được gán cả `Staff` và `Admin`, nên tự động là
 **Vì sao không có bảng nhân viên và quản trị riêng?** Ai cũng đăng nhập bằng email và mật khẩu, chỉ khác vai trò. Nếu tách bảng thì phải làm đăng nhập nhiều lần, và khi nhân viên lên quản trị viên phải chuyển dữ liệu sang bảng khác. Dùng chung thì chỉ cần thêm một vai trò.
 
 Tài khoản chỉ bị khóa, không bị xóa, để đơn hàng, công việc và tin nhắn cũ vẫn còn người liên quan.
+
+### AspNetUserLogins
+
+Bảng này cũng do Identity tạo sẵn, cho biết tài khoản nào đã liên kết với Google.
+
+| Cột | Kiểu | Null | Ghi chú |
+|---|---|---|---|
+| LoginProvider | nvarchar(450) | Không | PK. Luôn là `Google` |
+| ProviderKey | nvarchar(450) | Không | PK. Mã tài khoản Google. Không dùng email vì email có thể đổi |
+| ProviderDisplayName | nvarchar(max) | Có | Tên để hiển thị |
+| UserId | int | Không | FK tới `AspNetUsers` |
 
 ## 3. Bán hàng
 
@@ -288,6 +299,7 @@ Ký hiệu `||--o{` nghĩa là một dòng bên trái ứng với không, một 
 ```mermaid
 erDiagram
     AspNetUsers ||--o{ AspNetUserRoles : "có"
+    AspNetUsers ||--o{ AspNetUserLogins : "liên kết"
     AspNetRoles ||--o{ AspNetUserRoles : "được gán"
     Categories ||--o{ Products : "có"
     Products ||--|{ ProductVariants : "có phân loại"
@@ -321,6 +333,11 @@ erDiagram
     AspNetUserRoles {
         int UserId PK, FK
         int RoleId PK, FK
+    }
+    AspNetUserLogins {
+        nvarchar LoginProvider PK
+        nvarchar ProviderKey PK
+        int UserId FK
     }
     Categories {
         int Id PK
@@ -439,7 +456,7 @@ Khi xóa dữ liệu:
 | Use case | Dữ liệu dùng tới |
 |---|---|
 | KH01, KH02, KH03 | `Products`, `ProductVariants`, `Categories` |
-| KH04, KH05 | `AspNetUsers`, `AspNetUserRoles` |
+| KH04, KH05 | `AspNetUsers`, `AspNetUserRoles`, `AspNetUserLogins` |
 | KH06 | Không cần bảng, giỏ lưu trên trình duyệt |
 | KH07 | Tạo `Orders`, `OrderItems`, `OrderStatusHistories`; trừ `ProductVariants.StockQuantity`. Đọc `CustomerAddresses` để chọn địa chỉ |
 | KH13 | `CustomerAddresses`, lọc theo `CustomerId` |
