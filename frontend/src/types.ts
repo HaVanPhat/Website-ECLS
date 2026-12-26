@@ -222,6 +222,47 @@ export type SaveVariantRequest = {
   stockQuantity: number
 }
 
+export type DailyRevenue = {
+  // Chỉ có ngày, dạng "2026-12-26".
+  date: string
+  revenue: number
+  orderCount: number
+}
+
+export type RevenueReport = {
+  totalRevenue: number
+  orderCount: number
+  // Đủ mọi ngày trong khoảng đã chọn, ngày không có đơn thì bằng 0.
+  days: DailyRevenue[]
+}
+
+export type StaffAccount = {
+  id: number
+  fullName: string
+  email: string
+  isAdmin: boolean
+  isLocked: boolean
+  createdAt: string
+}
+
+// Khách tìm được để đưa lên nhân viên.
+export type StaffCandidate = {
+  id: number
+  fullName: string
+  email: string
+  // false là tài khoản tạo bằng Google, khi đó phải đặt mật khẩu ban đầu.
+  hasPassword: boolean
+}
+
+// Các việc làm được với một nhân viên trong danh sách. Tên trùng với đoạn cuối của địa chỉ API.
+export type StaffAction = 'lock' | 'unlock' | 'demote'
+
+export type CreateStaffRequest = {
+  fullName: string
+  email: string
+  password: string
+}
+
 export type User = {
   id: number
   fullName: string

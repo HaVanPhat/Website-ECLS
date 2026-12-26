@@ -7,6 +7,7 @@ import type {
   AdminProductPage,
   Category,
   CreateOrderRequest,
+  CreateStaffRequest,
   GoogleSettings,
   LoginResponse,
   MapLocation,
@@ -15,9 +16,13 @@ import type {
   OrderStatus,
   ProductDetail,
   ProductPage,
+  RevenueReport,
   SaveAddressRequest,
   SaveProductRequest,
   SaveVariantRequest,
+  StaffAccount,
+  StaffAction,
+  StaffCandidate,
   User,
 } from './types.ts'
 
@@ -255,4 +260,31 @@ export function updateProductImage(id: number, file: File): Promise<null> {
     method: 'PUT',
     body,
   })
+}
+
+// ----- Chỉ quản trị viên gọi được -----
+
+export function getRevenue(from: string, to: string): Promise<RevenueReport> {
+  return getJson(`/api/admin/revenue?${new URLSearchParams({ from, to })}`)
+}
+
+export function getStaff(): Promise<StaffAccount[]> {
+  return getJson('/api/admin/staff')
+}
+
+export function createStaff(request: CreateStaffRequest): Promise<StaffAccount> {
+  return postJson('/api/admin/staff', request)
+}
+
+export function changeStaff(id: number, action: StaffAction): Promise<null> {
+  return sendRequest(`/api/admin/staff/${id}/${action}`, 'Không đổi được tài khoản này.', { method: 'POST' })
+}
+
+export function findStaffCandidates(search: string): Promise<StaffCandidate[]> {
+  return getJson(`/api/admin/staff/candidates?${new URLSearchParams({ search })}`)
+}
+
+// password chỉ cần khi tài khoản chưa có mật khẩu.
+export function promoteToStaff(id: number, password?: string): Promise<null> {
+  return postJson(`/api/admin/staff/${id}/promote`, { password })
 }
