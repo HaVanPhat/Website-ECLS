@@ -1,3 +1,4 @@
+using System.Globalization;
 using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using WebsiteTmdt.Api.Data;
@@ -28,11 +29,14 @@ public class ProductManagementService
 
     private readonly AppDbContext _db;
     private readonly ProductImageStorage _imageStorage;
+    private readonly ActivityLogger _activityLogger;
 
-    public ProductManagementService(AppDbContext db, ProductImageStorage imageStorage)
+    public ProductManagementService(
+        AppDbContext db, ProductImageStorage imageStorage, ActivityLogger activityLogger)
     {
         _db = db;
         _imageStorage = imageStorage;
+        _activityLogger = activityLogger;
     }
 
     public async Task<PagedResult<ManageProductListItemDto>> GetListAsync(ProductQuery query)
@@ -131,9 +135,19 @@ public class ProductManagementService
         };
         _db.Products.Add(product);
 
-        // Một lần SaveChanges là một transaction: phân loại lỗi thì sản phẩm cũng không được tạo.
+        // Phải lưu sản phẩm trước mới có Id để ghi nhật ký, nên gộp hai lần lưu vào một transaction.
+        // Phân loại lỗi thì sản phẩm cũng không được tạo.
+        await using var transaction = await _db.Database.BeginTransactionAsync();
         var result = await TrySaveAsync();
-        return (result, result == ProductSaveResult.Success ? product.Id : 0);
+        if (result != ProductSaveResult.Success)
+        {
+            return (result, 0);
+        }
+
+        _activityLogger.Add(ActivityAction.ProductCreated, product.Id, product.Name);
+        await _db.SaveChangesAsync();
+        await transaction.CommitAsync();
+        return (result, product.Id);
     }
 
     // Chỉ sửa thông tin chung. Giá và tồn kho sửa ở từng phân loại.
@@ -151,13 +165,18 @@ public class ProductManagementService
         product.ProducerName = request.ProducerName.Trim();
         product.Unit = request.Unit.Trim();
         product.IsHidden = request.IsHidden!.Value;
+        LogProductChanges(product);
         return await TrySaveAsync();
     }
 
     public async Task<ProductSaveResult> AddVariantAsync(int productId, SaveVariantRequest request)
     {
         // Sản phẩm không bao giờ bị xóa hẳn, nên kiểm tra trước ở đây là đủ an toàn.
-        if (!await _db.Products.AnyAsync(p => p.Id == productId))
+        var productName = await _db.Products
+            .Where(p => p.Id == productId)
+            .Select(p => p.Name)
+            .FirstOrDefaultAsync();
+        if (productName == null)
         {
             return ProductSaveResult.ProductNotFound;
         }
@@ -165,6 +184,8 @@ public class ProductManagementService
         var variant = ToVariant(request);
         variant.ProductId = productId;
         _db.ProductVariants.Add(variant);
+        _activityLogger.Add(ActivityAction.VariantCreated, productId,
+            $"{productName}, {variant.Name}: giá {FormatNumber(variant.Price)} đ, tồn kho {FormatNumber(variant.StockQuantity)}");
         return await TrySaveAsync();
     }
 
@@ -173,6 +194,7 @@ public class ProductManagementService
     {
         // Tìm theo cả hai Id, để không sửa nhầm phân loại của sản phẩm khác.
         var variant = await _db.ProductVariants
+            .Include(v => v.Product)
             .FirstOrDefaultAsync(v => v.Id == variantId && v.ProductId == productId);
         if (variant == null)
         {
@@ -187,6 +209,7 @@ public class ProductManagementService
         variant.Price = request.Price!.Value;
         variant.StockQuantity = request.StockQuantity!.Value;
         variant.IsHidden = request.IsHidden!.Value;
+        LogVariantChanges(variant);
         return await TrySaveAsync();
     }
 
@@ -212,11 +235,82 @@ public class ProductManagementService
 
         var oldImageUrl = product.ImageUrl;
         product.ImageUrl = newImageUrl;
+        _activityLogger.Add(ActivityAction.ProductImageChanged, id, product.Name);
         await _db.SaveChangesAsync();
 
         // Xóa ảnh cũ sau cùng: nếu lưu database bị lỗi thì sản phẩm vẫn còn ảnh cũ.
         _imageStorage.Delete(oldImageUrl);
         return ProductSaveResult.Success;
+    }
+
+    // Bấm lưu mà không đổi gì thì không ghi. Ẩn, hiện là hành động riêng để lọc được trên trang Lịch sử.
+    private void LogProductChanges(Product product)
+    {
+        // EF Core nhớ giá trị lúc đọc từ database, nên so được cũ với mới mà không phải chép lại từng ô.
+        var entry = _db.Entry(product);
+        var changes = new List<string>();
+        AddChange(changes, "tên", entry.Property(p => p.Name).OriginalValue, product.Name);
+        AddChange(changes, "cơ sở sản xuất", entry.Property(p => p.ProducerName).OriginalValue, product.ProducerName);
+        AddChange(changes, "đơn vị tính", entry.Property(p => p.Unit).OriginalValue, product.Unit);
+        // Mô tả thường dài và danh mục chỉ có mã, nên chỉ ghi là đã đổi.
+        if (entry.Property(p => p.CategoryId).OriginalValue != product.CategoryId)
+        {
+            changes.Add("đổi danh mục");
+        }
+
+        if (entry.Property(p => p.Description).OriginalValue != product.Description)
+        {
+            changes.Add("sửa mô tả");
+        }
+
+        if (changes.Count > 0)
+        {
+            _activityLogger.Add(ActivityAction.ProductUpdated, product.Id,
+                $"{product.Name}: {string.Join(", ", changes)}");
+        }
+
+        if (entry.Property(p => p.IsHidden).OriginalValue != product.IsHidden)
+        {
+            _activityLogger.Add(
+                product.IsHidden ? ActivityAction.ProductHidden : ActivityAction.ProductShown,
+                product.Id, product.Name);
+        }
+    }
+
+    private void LogVariantChanges(ProductVariant variant)
+    {
+        var entry = _db.Entry(variant);
+        var changes = new List<string>();
+        AddChange(changes, "tên", entry.Property(v => v.Name).OriginalValue, variant.Name);
+        AddChange(changes, "giá",
+            FormatNumber(entry.Property(v => v.Price).OriginalValue), FormatNumber(variant.Price));
+        AddChange(changes, "tồn kho",
+            FormatNumber(entry.Property(v => v.StockQuantity).OriginalValue), FormatNumber(variant.StockQuantity));
+        if (entry.Property(v => v.IsHidden).OriginalValue != variant.IsHidden)
+        {
+            changes.Add(variant.IsHidden ? "ẩn phân loại" : "hiện phân loại");
+        }
+
+        if (changes.Count > 0)
+        {
+            _activityLogger.Add(ActivityAction.VariantUpdated, variant.ProductId,
+                $"{variant.Product.Name}, {variant.Name}: {string.Join(", ", changes)}");
+        }
+    }
+
+    // Ví dụ "giá 50.000 → 60.000".
+    private static void AddChange(List<string> changes, string label, string oldValue, string newValue)
+    {
+        if (oldValue != newValue)
+        {
+            changes.Add($"{label} {oldValue} → {newValue}");
+        }
+    }
+
+    // 50000 thành "50.000", viết kiểu Việt Nam dù máy chủ đặt ngôn ngữ nào.
+    private static string FormatNumber(decimal value)
+    {
+        return value.ToString("N0", CultureInfo.GetCultureInfo("vi-VN"));
     }
 
     private static ProductVariant ToVariant(SaveVariantRequest request)

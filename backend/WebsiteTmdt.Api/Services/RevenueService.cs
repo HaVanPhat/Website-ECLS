@@ -8,9 +8,6 @@ namespace WebsiteTmdt.Api.Services;
 // Báo cáo doanh thu: tiền hàng của các đơn "Hoàn thành", xếp theo ngày hoàn thành.
 public class RevenueService
 {
-    // Việt Nam luôn hơn giờ UTC 7 tiếng, không có giờ mùa hè.
-    private const int VietnamHours = 7;
-
     private readonly AppDbContext _db;
 
     public RevenueService(AppDbContext db)
@@ -20,14 +17,13 @@ public class RevenueService
 
     public async Task<RevenueReportDto> GetReportAsync(DateOnly from, DateOnly to)
     {
-        // Database lưu giờ UTC, nên 0 giờ ngày 26 ở Việt Nam là 17 giờ ngày 25 trong database.
-        var start = from.ToDateTime(TimeOnly.MinValue).AddHours(-VietnamHours);
-        var end = to.AddDays(1).ToDateTime(TimeOnly.MinValue).AddHours(-VietnamHours);
+        var start = VietnamTime.StartOfDayUtc(from);
+        var end = VietnamTime.StartOfDayUtc(to.AddDays(1));
 
         // GroupBy gom các đơn cùng ngày. SQL Server tự cộng, không phải tải từng đơn về.
         var rows = await _db.Orders
             .Where(o => o.Status == OrderStatus.Completed && o.CompletedAt >= start && o.CompletedAt < end)
-            .GroupBy(o => o.CompletedAt!.Value.AddHours(VietnamHours).Date)
+            .GroupBy(o => o.CompletedAt!.Value.AddHours(VietnamTime.Hours).Date)
             .Select(g => new { Date = g.Key, Revenue = g.Sum(o => o.Subtotal), OrderCount = g.Count() })
             .ToListAsync();
         var rowsByDate = rows.ToDictionary(r => DateOnly.FromDateTime(r.Date));

@@ -15,11 +15,14 @@ public class AccountManagementService
 
     private readonly AppDbContext _db;
     private readonly UserManager<AppUser> _userManager;
+    private readonly ActivityLogger _activityLogger;
 
-    public AccountManagementService(AppDbContext db, UserManager<AppUser> userManager)
+    public AccountManagementService(
+        AppDbContext db, UserManager<AppUser> userManager, ActivityLogger activityLogger)
     {
         _db = db;
         _userManager = userManager;
+        _activityLogger = activityLogger;
     }
 
     public async Task<PagedResult<AccountDto>> GetListAsync(AccountQuery query)
@@ -105,6 +108,8 @@ public class AccountManagementService
         created.ThrowIfFailed();
         (await _userManager.AddToRoleAsync(user, AppRoles.Staff)).ThrowIfFailed();
         await AnnouncementChannel.AddMemberAsync(_db, user.Id);
+        _activityLogger.Add(ActivityAction.StaffCreated, user.Id);
+        await _db.SaveChangesAsync();
 
         await transaction.CommitAsync();
 
@@ -146,6 +151,8 @@ public class AccountManagementService
         (await _userManager.RemoveFromRoleAsync(user, AppRoles.Customer)).ThrowIfFailed();
         (await _userManager.AddToRoleAsync(user, AppRoles.Staff)).ThrowIfFailed();
         await AnnouncementChannel.AddMemberAsync(_db, user.Id);
+        _activityLogger.Add(ActivityAction.AccountPromoted, user.Id);
+        await _db.SaveChangesAsync();
         await transaction.CommitAsync();
 
         return AccountChangeResult.Success;
@@ -169,6 +176,8 @@ public class AccountManagementService
         (await _userManager.RemoveFromRoleAsync(user, AppRoles.Staff)).ThrowIfFailed();
         (await _userManager.AddToRoleAsync(user, AppRoles.Customer)).ThrowIfFailed();
         await AnnouncementChannel.RemoveMemberAsync(_db, user.Id);
+        _activityLogger.Add(ActivityAction.AccountDemoted, user.Id);
+        await _db.SaveChangesAsync();
         await transaction.CommitAsync();
 
         return AccountChangeResult.Success;
@@ -189,8 +198,19 @@ public class AccountManagementService
             return AccountChangeResult.AdminNotAllowed;
         }
 
+        var wasLocked = user.LockoutEnd == AppUser.LockedForever;
+
+        await using var transaction = await _db.Database.BeginTransactionAsync();
         // null là không khóa.
         (await _userManager.SetLockoutEndDateAsync(user, isLocked ? AppUser.LockedForever : null)).ThrowIfFailed();
+        // Khóa một tài khoản đang bị khóa thì không có gì thay đổi, nên không ghi.
+        if (wasLocked != isLocked)
+        {
+            _activityLogger.Add(isLocked ? ActivityAction.AccountLocked : ActivityAction.AccountUnlocked, user.Id);
+            await _db.SaveChangesAsync();
+        }
+
+        await transaction.CommitAsync();
         return AccountChangeResult.Success;
     }
 

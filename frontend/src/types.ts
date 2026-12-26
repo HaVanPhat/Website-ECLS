@@ -266,6 +266,53 @@ export type CreateStaffRequest = {
   password: string
 }
 
+// Trùng với enum ActivityAction của backend.
+export type ActivityAction =
+  | 'Registered'
+  | 'LoggedIn'
+  | 'StaffCreated'
+  | 'AccountLocked'
+  | 'AccountUnlocked'
+  | 'AccountPromoted'
+  | 'AccountDemoted'
+  | 'ProductCreated'
+  | 'ProductUpdated'
+  | 'ProductHidden'
+  | 'ProductShown'
+  | 'ProductImageChanged'
+  | 'VariantCreated'
+  | 'VariantUpdated'
+  | 'CategoryCreated'
+  | 'CategoryRenamed'
+  | 'CategoryDeleted'
+  | 'OrderPlaced'
+  | 'OrderConfirmed'
+  | 'OrderShipping'
+  | 'OrderCompleted'
+  | 'OrderCancelled'
+
+export type Activity = {
+  // Dùng làm key của React, vì dữ liệu lấy từ hai bảng nên mã có thể trùng.
+  key: string
+  createdAt: string
+  userName: string
+  userEmail: string
+  // Vai trò lúc làm, không phải vai trò hiện tại.
+  userRole: AccountRole
+  action: ActivityAction
+  // Mã đơn hàng, sản phẩm, danh mục hoặc tài khoản, tùy theo action.
+  targetId: number | null
+  detail: string | null
+}
+
+export type ActivityPage = {
+  items: Activity[]
+  page: number
+  pageSize: number
+  totalItems: number
+  totalPages: number
+}
+
 export type User = {
   id: number
   fullName: string

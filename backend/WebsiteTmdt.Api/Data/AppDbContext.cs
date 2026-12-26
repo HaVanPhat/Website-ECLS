@@ -25,6 +25,7 @@ public class AppDbContext : IdentityDbContext<AppUser, IdentityRole<int>, int>
     public DbSet<Conversation> Conversations { get; set; }
     public DbSet<ConversationMember> ConversationMembers { get; set; }
     public DbSet<Message> Messages { get; set; }
+    public DbSet<ActivityLog> ActivityLogs { get; set; }
 
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
     {
@@ -32,6 +33,8 @@ public class AppDbContext : IdentityDbContext<AppUser, IdentityRole<int>, int>
         configurationBuilder.Properties<OrderStatus>().HaveConversion<string>().HaveMaxLength(20);
         configurationBuilder.Properties<WorkTaskStatus>().HaveConversion<string>().HaveMaxLength(20);
         configurationBuilder.Properties<ConversationType>().HaveConversion<string>().HaveMaxLength(20);
+        configurationBuilder.Properties<AccountRole>().HaveConversion<string>().HaveMaxLength(20);
+        configurationBuilder.Properties<ActivityAction>().HaveConversion<string>().HaveMaxLength(30);
 
         // Mọi cột thời gian đều là giờ UTC, kể cả cột được để trống.
         configurationBuilder.Properties<DateTime>().HaveConversion<UtcDateTimeConverter>();
@@ -116,6 +119,16 @@ public class AppDbContext : IdentityDbContext<AppUser, IdentityRole<int>, int>
             .WithMany()
             .HasForeignKey(h => h.ChangedById)
             .OnDelete(DeleteBehavior.Restrict);
+
+        // Nhật ký hoạt động: không được mất, nên khóa ngoại là Restrict.
+        modelBuilder.Entity<ActivityLog>()
+            .HasOne(l => l.User)
+            .WithMany()
+            .HasForeignKey(l => l.UserId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        // Trang Lịch sử luôn lọc và sắp xếp theo thời gian.
+        modelBuilder.Entity<ActivityLog>().HasIndex(l => l.CreatedAt);
 
         // Công việc: hai khóa ngoại cùng trỏ tới bảng tài khoản, nên phải chỉ rõ từng cái.
         modelBuilder.Entity<WorkTask>()

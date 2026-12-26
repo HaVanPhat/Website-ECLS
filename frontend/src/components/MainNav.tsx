@@ -12,10 +12,11 @@ const adminMenu = [
   { to: '/admin/categories', label: 'Danh mục' },
 ]
 
-// Hai mục này chỉ quản trị viên thấy.
+// Các mục này chỉ quản trị viên thấy.
 const adminOnlyMenu = [
   { to: '/admin/revenue', label: 'Doanh thu' },
   { to: '/admin/accounts', label: 'Tài khoản' },
+  { to: '/admin/activities', label: 'Lịch sử' },
 ]
 
 // Thanh menu xanh dưới header. Nhân viên đang ở trang quản trị thì thấy menu quản trị.

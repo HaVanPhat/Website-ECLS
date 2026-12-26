@@ -24,17 +24,20 @@ public class AuthService
     private readonly UserManager<AppUser> _userManager;
     private readonly IConfiguration _configuration;
     private readonly IGoogleTokenVerifier _googleTokenVerifier;
+    private readonly ActivityLogger _activityLogger;
 
     public AuthService(
         AppDbContext db,
         UserManager<AppUser> userManager,
         IConfiguration configuration,
-        IGoogleTokenVerifier googleTokenVerifier)
+        IGoogleTokenVerifier googleTokenVerifier,
+        ActivityLogger activityLogger)
     {
         _db = db;
         _userManager = userManager;
         _configuration = configuration;
         _googleTokenVerifier = googleTokenVerifier;
+        _activityLogger = activityLogger;
     }
 
     // Trả null khi email đã có người dùng.
@@ -60,6 +63,8 @@ public class AuthService
 
         created.ThrowIfFailed();
         (await _userManager.AddToRoleAsync(user, AppRoles.Customer)).ThrowIfFailed();
+        _activityLogger.AddFor(user.Id, AccountRole.Customer, ActivityAction.Registered);
+        await _db.SaveChangesAsync();
 
         await transaction.CommitAsync();
 
@@ -151,6 +156,8 @@ public class AuthService
         (await _userManager.CreateAsync(user)).ThrowIfFailed();
         (await _userManager.AddToRoleAsync(user, AppRoles.Customer)).ThrowIfFailed();
         await LinkGoogleAsync(user, google);
+        _activityLogger.AddFor(user.Id, AccountRole.Customer, ActivityAction.Registered);
+        await _db.SaveChangesAsync();
         await transaction.CommitAsync();
 
         return user;
@@ -182,9 +189,16 @@ public class AuthService
         return true;
     }
 
+    // Mọi cách đăng nhập thành công đều đi qua đây, nên ghi nhật ký ở đây là đủ.
     private async Task<LoginResponse> CreateLoginResponseAsync(AppUser user)
     {
         var roles = (await _userManager.GetRolesAsync(user)).ToList();
+        var role = roles.Contains(AppRoles.Admin) ? AccountRole.Admin
+            : roles.Contains(AppRoles.Staff) ? AccountRole.Staff
+            : AccountRole.Customer;
+        _activityLogger.AddFor(user.Id, role, ActivityAction.LoggedIn);
+        await _db.SaveChangesAsync();
+
         var expiresAt = DateTime.UtcNow.AddHours(TokenHours);
         return new LoginResponse
         {

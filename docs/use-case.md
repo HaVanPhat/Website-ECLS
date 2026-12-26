@@ -1,6 +1,6 @@
 # Danh sách use case
 
-> Trạng thái: bản 17, cập nhật 26/12/2026: quản lý mọi tài khoản, kể cả khách (QT02), và đổi vai trò (QT06). Dùng để thiết kế database. Các quyết định ở mục 7 đều đã chốt.
+> Trạng thái: bản 18, cập nhật 26/12/2026: thêm lịch sử hoạt động (QT07). Dùng để thiết kế database. Các quyết định ở mục 7 đều đã chốt.
 
 **Use case** là một việc mà người dùng làm được trên hệ thống để đạt một mục đích, ví dụ "Đặt hàng". Nó mô tả người dùng làm gì, chưa nói tới code hay bảng dữ liệu.
 
@@ -63,6 +63,7 @@ Chatbot không đặt hàng và không thêm sản phẩm vào giỏ.
 | QT04 | Theo dõi công việc | Xem mọi việc, lọc theo người làm và trạng thái |
 | QT05 | Đăng thông báo | Gửi tin vào kênh "Thông báo" cho mọi nhân viên |
 | QT06 | Đưa khách lên nhân viên, gỡ quyền nhân viên | Làm ngay trên dòng của tài khoản trong danh sách. Tài khoản tạo bằng Google thì phải đặt mật khẩu ban đầu. Gỡ quyền thì tài khoản trở lại là khách, không bị xóa. Người bị đổi vai trò phải đăng nhập lại. Không gỡ được quản trị viên. Tài khoản đang bị khóa thì vẫn khóa sau khi đổi vai trò |
+| QT07 | Xem lịch sử hoạt động | Xem ai đã làm gì và lúc nào, mới nhất ở trên, tối đa 366 ngày mỗi lần. Lọc theo vai trò, người dùng, ngày và hành động. Gồm đăng ký, đăng nhập và các thay đổi về tài khoản, sản phẩm, danh mục, đơn hàng. Không sửa hay xóa được. Đơn hàng có đủ lịch sử từ đầu, các hành động khác chỉ có từ khi có chức năng này |
 
 Cần có QT02 vì nhân viên không thể tự đăng ký.
 
@@ -197,6 +198,7 @@ Có 3 loại cuộc trò chuyện, đều chỉ gửi tin nhắn văn bản:
 | H8 | Phí giao hàng tính thế nào? | Để sau. Hiện chưa thu phí, doanh thu chỉ tính tiền hàng | Đã chốt |
 | H9 | Có hiện số tin chưa đọc không? | Có | Đã chốt |
 | H10 | Có được rời nhóm, xóa thành viên không? | Thành viên được rời, người tạo được xóa thành viên | Đã chốt |
+| H11 | Ai xem được lịch sử hoạt động? | Chỉ Quản trị viên, và không ai sửa hay xóa được trên web. Không ghi mật khẩu, số điện thoại hay địa chỉ | Đã chốt |
 
 ## 8. Không làm trong bản thực tập
 

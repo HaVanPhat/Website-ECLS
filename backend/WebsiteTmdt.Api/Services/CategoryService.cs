@@ -10,10 +10,12 @@ namespace WebsiteTmdt.Api.Services;
 public class CategoryService
 {
     private readonly AppDbContext _db;
+    private readonly ActivityLogger _activityLogger;
 
-    public CategoryService(AppDbContext db)
+    public CategoryService(AppDbContext db, ActivityLogger activityLogger)
     {
         _db = db;
+        _activityLogger = activityLogger;
     }
 
     public async Task<List<CategoryDto>> GetAllAsync()
@@ -39,10 +41,16 @@ public class CategoryService
         var category = new Category { Name = request.Name.Trim() };
         _db.Categories.Add(category);
 
+        // Phải lưu danh mục trước mới có Id để ghi nhật ký, nên gộp hai lần lưu vào một transaction.
+        await using var transaction = await _db.Database.BeginTransactionAsync();
         if (!await TrySaveAsync())
         {
             return null;
         }
+
+        _activityLogger.Add(ActivityAction.CategoryCreated, category.Id, category.Name);
+        await _db.SaveChangesAsync();
+        await transaction.CommitAsync();
 
         return new CategoryDto { Id = category.Id, Name = category.Name };
     }
@@ -55,7 +63,13 @@ public class CategoryService
             return ServiceResult.NotFound;
         }
 
+        var oldName = category.Name;
         category.Name = request.Name.Trim();
+        if (category.Name != oldName)
+        {
+            _activityLogger.Add(ActivityAction.CategoryRenamed, id, $"{oldName} → {category.Name}");
+        }
+
         return await TrySaveAsync() ? ServiceResult.Success : ServiceResult.Conflict;
     }
 
@@ -68,6 +82,7 @@ public class CategoryService
         }
 
         _db.Categories.Remove(category);
+        _activityLogger.Add(ActivityAction.CategoryDeleted, id, category.Name);
         return await TrySaveAsync() ? ServiceResult.Success : ServiceResult.Conflict;
     }
 
