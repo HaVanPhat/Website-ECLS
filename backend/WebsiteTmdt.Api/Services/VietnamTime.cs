@@ -11,4 +11,10 @@ public static class VietnamTime
     {
         return date.ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc).AddHours(-Hours);
     }
+
+    // Chiều ngược lại: một thời điểm UTC là ngày nào ở Việt Nam.
+    public static DateOnly ToDate(DateTime utc)
+    {
+        return DateOnly.FromDateTime(utc.AddHours(Hours));
+    }
 }

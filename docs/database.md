@@ -1,6 +1,6 @@
 # Thiết kế database
 
-> Trạng thái: bản 8, cập nhật 26/12/2026: thêm bảng `ActivityLogs` cho trang Lịch sử hoạt động. Dựa trên `docs/use-case.md` bản 19. Đã tạo database trên máy: EF Core tạo bảng từ code bằng migration.
+> Trạng thái: bản 9, cập nhật 26/12/2026: thêm 3 cột `AvatarUrl`, `Bio`, `ShowPurchases` vào `AspNetUsers` cho trang cá nhân. Dựa trên `docs/use-case.md` bản 20. Đã tạo database trên máy: EF Core tạo bảng từ code bằng migration.
 
 ## 1. Đọc trước khi xem bảng
 
@@ -33,10 +33,14 @@ ASP.NET Core Identity tạo sẵn bảng này. Dưới đây chỉ ghi các cộ
 | Email, UserName | nvarchar(256) | Có | Dùng email làm tên đăng nhập. Backend bắt buộc nhập và không cho trùng |
 | PasswordHash | nvarchar(max) | Có | Mật khẩu đã băm, Identity tự xử lý. Để trống khi tài khoản được tạo bằng Google |
 | LockoutEnd | datetimeoffset | Có | Khóa tài khoản tới thời điểm này. Dùng khi quản trị viên khóa khách hoặc nhân viên (khóa vô thời hạn, giá trị là 31/12/9999), và khi khóa tạm 5 phút vì nhập sai mật khẩu 5 lần |
+| SecurityStamp | nvarchar(max) | Có | Mã Identity tự tạo và tự đổi khi mật khẩu đổi. Dùng để làm vé đăng nhập cũ hết hiệu lực |
 | FullName | nvarchar(100) | Không | **Cột tự thêm** |
+| AvatarUrl | nvarchar(500) | Có | **Cột tự thêm**. Đường dẫn ảnh đại diện, file ảnh nằm trong thư mục `uploads/avatars` của backend. Để trống là chưa có ảnh |
+| Bio | nvarchar(300) | Có | **Cột tự thêm**. Vài dòng tự giới thiệu |
+| ShowPurchases | bit | Không | **Cột tự thêm**. Cho khách khác xem sản phẩm đã mua. Mặc định tắt |
 | CreatedAt | datetime2 | Không | **Cột tự thêm** |
 
-Khi đăng nhập đúng, người dùng nhận một vé đăng nhập (JWT) có hạn 8 giờ. Vé này không lưu trong database.
+Khi đăng nhập đúng, người dùng nhận một vé đăng nhập (JWT) có hạn 8 giờ. Vé này không lưu trong database. Trong vé có ghi `SecurityStamp`, mỗi lần gọi API backend so với database, khác nhau thì phải đăng nhập lại. Nhờ vậy đổi mật khẩu xong thì các máy khác bị thoát.
 
 ### AspNetRoles và AspNetUserRoles
 
@@ -346,7 +350,11 @@ erDiagram
         nvarchar UserName
         nvarchar PasswordHash
         datetimeoffset LockoutEnd
+        nvarchar SecurityStamp
         nvarchar FullName
+        nvarchar AvatarUrl
+        nvarchar Bio
+        bit ShowPurchases
         datetime2 CreatedAt
     }
     AspNetRoles {
@@ -493,7 +501,8 @@ Khi xóa dữ liệu:
 | KH07 | Tạo `Orders`, `OrderItems`, `OrderStatusHistories`; trừ `ProductVariants.StockQuantity`. Đọc `CustomerAddresses` để chọn địa chỉ |
 | KH13 | `CustomerAddresses`, lọc theo `CustomerId` |
 | KH14 | `Latitude`, `Longitude` của `CustomerAddresses` và `Orders` |
-| KH15 | Không đọc database, thông tin lấy từ lần đăng nhập |
+| KH15 | `AspNetUsers`; đổi mật khẩu thì `PasswordHash` và `SecurityStamp` cùng đổi |
+| KH16 | `AspNetUsers`; khi `ShowPurchases` bật thì đọc thêm `Orders` đã `Completed`, `OrderItems`, `ProductVariants`, `Products` |
 | KH08, KH12 | `Orders`, `OrderItems`, lọc theo `CustomerId` |
 | KH09, NV03 | `Orders.Status`, `Orders.CancelReason`, `OrderStatusHistories`; cộng lại tồn kho theo `OrderItems` |
 | KH10 | `Products`, `ProductVariants`, `Categories`. Không lưu lịch sử chatbot |

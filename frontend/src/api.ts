@@ -2,6 +2,7 @@ import { useAuthStore } from './authStore.ts'
 import type {
   Account,
   AccountAction,
+  AccountDetail,
   AccountPage,
   ActivityPage,
   Address,
@@ -20,9 +21,12 @@ import type {
   OrderStatus,
   ProductDetail,
   ProductPage,
+  Profile,
+  PublicProfile,
   RevenueReport,
   SaveAddressRequest,
   SaveProductRequest,
+  SaveProfileRequest,
   SaveVariantRequest,
   User,
 } from './types.ts'
@@ -62,7 +66,8 @@ async function sendRequest(url: string, defaultMessage: string, options?: Reques
 
   // Đang đăng nhập mà vẫn bị 401 nghĩa là vé hết hạn hoặc không còn hợp lệ.
   if (response.status === 401 && session) {
-    logout()
+    // Vừa đổi mật khẩu xong thì kho đã có vé mới. Lời gọi cũ về trễ không được xóa vé mới đó.
+    if (useAuthStore.getState().session?.token === session.token) logout()
     throw new ApiError(401, 'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.')
   }
 
@@ -136,6 +141,35 @@ export function getGoogleSettings(): Promise<GoogleSettings> {
 // password chỉ cần khi email Google trùng một tài khoản đã có.
 export function loginWithGoogle(idToken: string, password?: string): Promise<LoginResponse> {
   return postJson('/api/auth/google', { idToken, password })
+}
+
+export function getProfile(): Promise<Profile> {
+  return getJson('/api/profile')
+}
+
+export function updateProfile(request: SaveProfileRequest): Promise<null> {
+  return sendJson('PUT', '/api/profile', request)
+}
+
+// Trang cá nhân của một khách, phần người khác được thấy.
+export function getPublicProfile(id: string): Promise<PublicProfile> {
+  return getJson(`/api/users/${encodeURIComponent(id)}`)
+}
+
+export function updateAvatar(file: File): Promise<null> {
+  const body = new FormData()
+  body.append('file', file)
+
+  return sendRequest('/api/profile/avatar', 'Không tải được ảnh lên. Vui lòng thử lại sau.', { method: 'PUT', body })
+}
+
+export function removeAvatar(): Promise<null> {
+  return sendRequest('/api/profile/avatar', 'Không gỡ được ảnh. Vui lòng thử lại sau.', { method: 'DELETE' })
+}
+
+// Trả vé mới, vì đổi mật khẩu xong thì mọi vé cũ hết dùng được. Tài khoản chưa có mật khẩu thì bỏ trống currentPassword.
+export function changePassword(newPassword: string, currentPassword?: string): Promise<LoginResponse> {
+  return sendJson('PUT', '/api/profile/password', { currentPassword, newPassword })
 }
 
 export function createOrder(request: CreateOrderRequest): Promise<OrderDetail> {
@@ -294,6 +328,10 @@ export function getAccounts(role: string, status: string, search: string, page: 
   if (search) params.set('search', search)
 
   return getJson(`/api/admin/accounts?${params}`)
+}
+
+export function getAccount(id: string): Promise<AccountDetail> {
+  return getJson(`/api/admin/accounts/${encodeURIComponent(id)}`)
 }
 
 // Các lời gọi làm thay đổi tài khoản chỉ dành cho quản trị viên.

@@ -85,6 +85,31 @@ public class AccountManagementService
         };
     }
 
+    // Trả null khi không có tài khoản này.
+    public async Task<AccountDetailDto?> GetDetailAsync(int id)
+    {
+        var staffIds = UserIdsInRole(AppRoles.Staff);
+        var adminIds = UserIdsInRole(AppRoles.Admin);
+
+        return await _db.Users
+            .Where(u => u.Id == id)
+            .Select(u => new AccountDetailDto
+            {
+                Id = u.Id,
+                FullName = u.FullName,
+                Email = u.Email!,
+                Role = adminIds.Contains(u.Id) ? AccountRole.Admin
+                    : staffIds.Contains(u.Id) ? AccountRole.Staff
+                    : AccountRole.Customer,
+                Status = u.LockoutEnd == AppUser.LockedForever ? AccountStatus.Locked : AccountStatus.Active,
+                HasPassword = u.PasswordHash != null,
+                CreatedAt = u.CreatedAt,
+                AvatarUrl = u.AvatarUrl,
+                Bio = u.Bio
+            })
+            .SingleOrDefaultAsync();
+    }
+
     // Tạo tài khoản nhân viên. Trả null khi email đã có người dùng, kể cả khi đó là tài khoản khách.
     public async Task<AccountDto?> CreateStaffAsync(CreateStaffAccountRequest request)
     {

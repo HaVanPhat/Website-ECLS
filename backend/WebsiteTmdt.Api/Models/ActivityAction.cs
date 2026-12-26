@@ -12,6 +12,10 @@ public enum ActivityAction
     AccountUnlocked,
     AccountPromoted,
     AccountDemoted,
+    ProfileUpdated,
+    AvatarChanged,
+    PasswordChanged,
+    PasswordSet,
 
     // Sản phẩm
     ProductCreated,

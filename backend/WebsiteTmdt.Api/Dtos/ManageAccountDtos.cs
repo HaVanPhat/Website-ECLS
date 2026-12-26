@@ -41,6 +41,14 @@ public class AccountDto
     public required DateTime CreatedAt { get; set; }
 }
 
+// Trang cá nhân của một tài khoản, xem từ trang quản trị. Có thêm ảnh và giới thiệu so với một dòng trong danh sách.
+// Cố ý không có số điện thoại, địa chỉ và đơn hàng của khách.
+public class AccountDetailDto : AccountDto
+{
+    public required string? AvatarUrl { get; set; }
+    public required string? Bio { get; set; }
+}
+
 // Các ô và điều kiện giống hệt lúc khách đăng ký, nên kế thừa để không viết lại.
 // Tách class riêng để sau này thêm ô cho nhân viên thì form của khách không bị ảnh hưởng.
 public class CreateStaffAccountRequest : RegisterRequest;

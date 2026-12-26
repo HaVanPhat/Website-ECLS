@@ -15,6 +15,9 @@ public class AuthService
     // Tên nơi cấp vé, ghi vào vé lúc tạo và được đối chiếu lại lúc kiểm tra.
     public const string TokenIssuer = "WebsiteTmdt";
 
+    // Tên của SecurityStamp trong vé.
+    public const string StampClaim = "stamp";
+
     private const int TokenHours = 8;
 
     // Tên ghi vào cột LoginProvider của bảng AspNetUserLogins.
@@ -192,13 +195,21 @@ public class AuthService
     // Mọi cách đăng nhập thành công đều đi qua đây, nên ghi nhật ký ở đây là đủ.
     private async Task<LoginResponse> CreateLoginResponseAsync(AppUser user)
     {
-        var roles = (await _userManager.GetRolesAsync(user)).ToList();
+        var response = await IssueTokenAsync(user);
+        var roles = response.User.Roles;
         var role = roles.Contains(AppRoles.Admin) ? AccountRole.Admin
             : roles.Contains(AppRoles.Staff) ? AccountRole.Staff
             : AccountRole.Customer;
         _activityLogger.AddFor(user.Id, role, ActivityAction.LoggedIn);
         await _db.SaveChangesAsync();
 
+        return response;
+    }
+
+    // Cấp vé mới mà không ghi nhật ký. Đổi mật khẩu cũng dùng, vì đó không phải là một lần đăng nhập.
+    private async Task<LoginResponse> IssueTokenAsync(AppUser user)
+    {
+        var roles = (await _userManager.GetRolesAsync(user)).ToList();
         var expiresAt = DateTime.UtcNow.AddHours(TokenHours);
         return new LoginResponse
         {
@@ -208,13 +219,40 @@ public class AuthService
         };
     }
 
+    // LoginResponse chỉ có khi kết quả là Success.
+    public async Task<(PasswordChangeStatus Status, LoginResponse? Response)> ChangePasswordAsync(
+        int userId, ChangePasswordRequest request)
+    {
+        var user = await _db.Users.SingleAsync(u => u.Id == userId);
+        var hasPassword = await _userManager.HasPasswordAsync(user);
+
+        // Đang đăng nhập vẫn phải nhập mật khẩu hiện tại, phòng khi người khác dùng máy chưa đăng xuất.
+        if (hasPassword && !await CheckPasswordAsync(user, request.CurrentPassword ?? ""))
+        {
+            var isLockedOut = await _userManager.IsLockedOutAsync(user);
+            return (isLockedOut ? PasswordChangeStatus.LockedOut : PasswordChangeStatus.WrongPassword, null);
+        }
+
+        // Identity lưu mật khẩu mới và tự đổi SecurityStamp, nhờ vậy mọi vé cũ hết dùng được.
+        await using var transaction = await _db.Database.BeginTransactionAsync();
+        var result = hasPassword
+            ? await _userManager.ChangePasswordAsync(user, request.CurrentPassword!, request.NewPassword)
+            : await _userManager.AddPasswordAsync(user, request.NewPassword);
+        result.ThrowIfFailed();
+        _activityLogger.Add(hasPassword ? ActivityAction.PasswordChanged : ActivityAction.PasswordSet);
+        await _db.SaveChangesAsync();
+        await transaction.CommitAsync();
+
+        return (PasswordChangeStatus.Success, await IssueTokenAsync(user));
+    }
+
     // Vé có hạn 8 giờ và ghi vai trò lúc đăng nhập, nên phải xem lại database:
-    // người vừa bị khóa hoặc vừa bị đổi vai trò không dùng tiếp vé cũ được, phải đăng nhập lại.
+    // người vừa bị khóa, bị đổi vai trò hoặc vừa đổi mật khẩu không dùng tiếp vé cũ được, phải đăng nhập lại.
     // Khóa tạm 5 phút không tính: người lạ cố ý gõ sai mật khẩu không làm chủ tài khoản bị thoát ra.
-    public async Task<bool> CanUseTokenAsync(int userId, IEnumerable<string> tokenRoles)
+    public async Task<bool> CanUseTokenAsync(int userId, string? tokenStamp, IEnumerable<string> tokenRoles)
     {
         var currentRoles = await _db.Users
-            .Where(u => u.Id == userId && u.LockoutEnd != AppUser.LockedForever)
+            .Where(u => u.Id == userId && u.SecurityStamp == tokenStamp && u.LockoutEnd != AppUser.LockedForever)
             .Select(u => (
                 from userRole in _db.UserRoles
                 join role in _db.Roles on userRole.RoleId equals role.Id
@@ -240,7 +278,8 @@ public class AuthService
     }
 
     // Vé chỉ được ký để chống sửa, không được mã hóa: ai cầm vé cũng đọc được nội dung.
-    // Vì vậy chỉ ghi Id và vai trò, không ghi thông tin riêng tư.
+    // Vì vậy chỉ ghi Id, vai trò và SecurityStamp, không ghi thông tin riêng tư.
+    // SecurityStamp là chuỗi ngẫu nhiên của Identity, tự đổi khi mật khẩu đổi. Biết nó cũng không đăng nhập được.
     private string CreateToken(AppUser user, List<string> roles, DateTime expiresAt)
     {
         return new JsonWebTokenHandler().CreateToken(new SecurityTokenDescriptor
@@ -251,7 +290,8 @@ public class AuthService
             Claims = new Dictionary<string, object>
             {
                 ["sub"] = user.Id.ToString(),
-                ["role"] = roles
+                ["role"] = roles,
+                [StampClaim] = user.SecurityStamp!
             },
             SigningCredentials = new SigningCredentials(
                 GetSigningKey(_configuration), SecurityAlgorithms.HmacSha256)

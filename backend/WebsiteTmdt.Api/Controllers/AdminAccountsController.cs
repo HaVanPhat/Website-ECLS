@@ -6,7 +6,7 @@ using WebsiteTmdt.Api.Services;
 
 namespace WebsiteTmdt.Api.Controllers;
 
-// Tài khoản khách và nhân viên. Nhân viên chỉ xem được danh sách.
+// Tài khoản khách và nhân viên. Nhân viên chỉ xem được danh sách và trang cá nhân.
 // Mỗi API làm thay đổi tài khoản có thêm Authorize riêng, đòi vai trò Admin.
 [Authorize(Roles = AppRoles.Staff)]
 [ApiController]
@@ -25,6 +25,15 @@ public class AdminAccountsController : ControllerBase
     public async Task<ActionResult<PagedResult<AccountDto>>> GetList([FromQuery] AccountQuery query)
     {
         return await _accountManagementService.GetListAsync(query);
+    }
+
+    [HttpGet("{id:int}")]
+    public async Task<ActionResult<AccountDetailDto>> GetDetail(int id)
+    {
+        var account = await _accountManagementService.GetDetailAsync(id);
+        return account == null
+            ? Problem(detail: "Không tìm thấy tài khoản.", statusCode: StatusCodes.Status404NotFound)
+            : account;
     }
 
     // Tạo tài khoản nhân viên. Khách thì tự đăng ký.

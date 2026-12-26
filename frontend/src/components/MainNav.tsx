@@ -1,4 +1,4 @@
-import { NavLink, useLocation } from 'react-router'
+import { NavLink, useLocation, useMatch } from 'react-router'
 import { useIsAdmin, useIsStaff } from '../authStore.ts'
 
 const shopMenu = [
@@ -15,20 +15,44 @@ const adminMenu = [
   { to: '/admin/activities', label: 'Lịch sử' },
 ]
 
+const profileMenu = [
+  { to: '/profile', label: 'Thông tin' },
+  { to: '/profile/settings', label: 'Cài đặt' },
+]
+
 // Nhân viên thấy mọi mục, trừ Doanh thu.
 const staffMenu = adminMenu.filter((item) => item.to !== '/admin/revenue')
 
-// Thanh menu xanh dưới header. Nhân viên đang ở trang quản trị thì thấy menu quản trị.
+// Thanh menu xanh dưới header, đổi theo trang đang mở: mua hàng, quản trị hoặc trang cá nhân.
 export default function MainNav() {
   const { pathname } = useLocation()
   const isStaff = useIsStaff()
   const isAdmin = useIsAdmin()
   const isAdminPage = isStaff && pathname.startsWith('/admin')
   const managementMenu = isAdmin ? adminMenu : staffMenu
-  const menu = isAdminPage ? managementMenu : shopMenu
+  // Đang xem trang cá nhân của một tài khoản, mở từ trang quản trị.
+  const accountId = useMatch('/admin/accounts/:id/*')?.params.id
+  const accountMenu = [
+    { to: `/admin/accounts/${accountId}`, label: 'Thông tin' },
+    // Chỉ quản trị viên thay đổi được tài khoản của người khác.
+    ...(isAdmin ? [{ to: `/admin/accounts/${accountId}/settings`, label: 'Cài đặt' }] : []),
+  ]
+
+  let menu = shopMenu
+  let menuName = 'Menu chính'
+  if (pathname.startsWith('/profile')) {
+    menu = profileMenu
+    menuName = 'Menu trang cá nhân'
+  } else if (isAdminPage && accountId) {
+    menu = accountMenu
+    menuName = 'Menu tài khoản'
+  } else if (isAdminPage) {
+    menu = managementMenu
+    menuName = 'Menu quản trị'
+  }
 
   return (
-    <nav aria-label={isAdminPage ? 'Menu quản trị' : 'Menu chính'} className="bg-brand text-white">
+    <nav aria-label={menuName} className="bg-brand text-white">
       <div className="mx-auto flex max-w-6xl overflow-x-auto px-4">
         {/* NavLink tự biết mình có đang là trang hiện tại không.
             Mục đang chọn chỉ thêm gạch chân, không in đậm, vì chữ đậm rộng hơn sẽ đẩy các mục bên cạnh. */}
@@ -36,6 +60,8 @@ export default function MainNav() {
           <NavLink
             key={item.to}
             to={item.to}
+            // Mục Cài đặt nằm trong địa chỉ của mục Thông tin, nên Thông tin chỉ sáng khi đúng y địa chỉ.
+            end={item.label === 'Thông tin'}
             className={({ isActive }) =>
               `border-y-4 border-transparent px-4 py-2 whitespace-nowrap hover:bg-brand-dark ${isActive ? 'border-b-white bg-brand-dark' : ''}`
             }

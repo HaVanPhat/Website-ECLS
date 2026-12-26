@@ -1,6 +1,6 @@
 # Danh sách use case
 
-> Trạng thái: bản 19, cập nhật 26/12/2026: nhân viên cũng xem được tài khoản (NV13) và lịch sử hoạt động (NV14, trước là QT07). Dùng để thiết kế database. Các quyết định ở mục 7 đều đã chốt.
+> Trạng thái: bản 20, cập nhật 26/12/2026: trang cá nhân có Thông tin và Cài đặt (KH15), khách xem được trang của nhau (KH16), khách không chat với nhau (H12). Dùng để thiết kế database. Các quyết định ở mục 7 đều đã chốt.
 
 **Use case** là một việc mà người dùng làm được trên hệ thống để đạt một mục đích, ví dụ "Đặt hàng". Nó mô tả người dùng làm gì, chưa nói tới code hay bảng dữ liệu.
 
@@ -32,7 +32,8 @@ Quản trị viên làm được mọi việc của Nhân viên. Mục 3 áp d�
 | KH12 | Tra cứu đơn hàng qua chatbot | Có | Chỉ xem được đơn của chính mình |
 | KH13 | Quản lý sổ địa chỉ | Có | Thêm, sửa, xóa địa chỉ nhận hàng, kèm ghi chú số nhà, tầng, phòng, và chọn địa chỉ mặc định. Chỉ thấy sổ của chính mình |
 | KH14 | Chọn vị trí trên bản đồ | Có | Mở cửa sổ bản đồ, ghim hoặc lấy vị trí hiện tại, bấm OK thì địa chỉ tự điền |
-| KH15 | Xem trang cá nhân | Có | Xem họ tên, email và loại tài khoản. Nhân viên và Quản trị viên cũng dùng chức năng này. Chưa sửa được |
+| KH15 | Xem và sửa trang cá nhân | Có | Menu có hai mục. "Thông tin" để xem. "Cài đặt" để đổi ảnh đại diện, họ tên, giới thiệu (bio) và mật khẩu. Không đổi được email vì đó là tên đăng nhập. Nhân viên và Quản trị viên cũng dùng chức năng này |
+| KH16 | Xem trang cá nhân của khách khác | Có | Thấy ảnh đại diện, họ tên, giới thiệu và ngày tham gia. Chỉ thấy sản phẩm đã mua khi chủ trang bật trong Cài đặt |
 
 Chatbot không đặt hàng và không thêm sản phẩm vào giỏ.
 
@@ -52,7 +53,7 @@ Chatbot không đặt hàng và không thêm sản phẩm vào giỏ.
 | NV10 | Tạo và quản lý nhóm chat | Tạo nhóm, mời nhiều nhân viên. Người tạo được đổi tên, xóa thành viên và xóa nhóm |
 | NV11 | Chat trong nhóm | Nhắn tin, xem tin cũ trong nhóm mình tham gia, rời nhóm |
 | NV12 | Đọc thông báo | Xem kênh "Thông báo" luôn được ghim ở đầu danh sách chat |
-| NV13 | Xem danh sách tài khoản | Xem, lọc và tìm mọi tài khoản, kể cả khách. Nhân viên chỉ xem, các thao tác ở QT02 và QT06 dành cho Quản trị viên |
+| NV13 | Xem danh sách tài khoản | Xem, lọc và tìm mọi tài khoản, kể cả khách. Bấm vào một tài khoản thì mở trang cá nhân của họ: nhân viên thấy mục "Thông tin", Quản trị viên có thêm mục "Cài đặt". Nhân viên chỉ xem, các thao tác ở QT02 và QT06 dành cho Quản trị viên |
 | NV14 | Xem lịch sử hoạt động | Xem ai đã làm gì và lúc nào, mới nhất ở trên, tối đa 366 ngày mỗi lần. Lọc theo vai trò, người dùng, ngày và hành động. Gồm đăng ký, đăng nhập và các thay đổi về tài khoản, sản phẩm, danh mục, đơn hàng. Không sửa hay xóa được. Đơn hàng có đủ lịch sử từ đầu, các hành động khác chỉ có từ khi có chức năng này |
 
 ## 4. Quản trị viên
@@ -157,6 +158,22 @@ Backend chỉ gửi tọa độ hoặc địa chỉ khách gõ cho Nominatim (d�
 - Ghim xong mà không tìm được địa chỉ, hoặc dịch vụ lỗi: khách bấm OK để giữ ghim rồi tự gõ. Địa chỉ luôn phải có chữ.
 - Địa chỉ trên bản đồ ghi đè chữ khách đã gõ: khách bấm "Dùng lại địa chỉ đã gõ" để lấy lại.
 
+### KH15. Đổi mật khẩu
+
+1. Người dùng mở Cài đặt, nhập mật khẩu hiện tại và mật khẩu mới hai lần.
+2. Hệ thống lưu mật khẩu mới. Các máy khác đang đăng nhập tài khoản này bị thoát, máy đang dùng thì không.
+
+**Trường hợp khác:**
+- Sai mật khẩu hiện tại 5 lần: khóa tạm 5 phút, giống lúc đăng nhập.
+- Tài khoản tạo bằng Google chưa có mật khẩu: đặt được luôn, không hỏi mật khẩu hiện tại. Sau đó đăng nhập được bằng cả hai cách.
+
+### KH16. Khách khác xem được gì
+
+- Công tắc "Cho người khác xem sản phẩm tôi đã mua" mặc định tắt với mọi tài khoản.
+- Khi bật: hiện tên, ảnh sản phẩm và ngày mua của các đơn "Hoàn thành".
+- Không bao giờ hiện cho khách khác: email, số điện thoại, địa chỉ, số tiền, mã đơn.
+- Tài khoản đang bị khóa, nhân viên và quản trị viên không có trang cho khách xem.
+
 ### NV09 đến NV12, QT05. Chat nội bộ
 
 Có 3 loại cuộc trò chuyện, đều chỉ gửi tin nhắn văn bản:
@@ -200,7 +217,8 @@ Có 3 loại cuộc trò chuyện, đều chỉ gửi tin nhắn văn bản:
 | H9 | Có hiện số tin chưa đọc không? | Có | Đã chốt |
 | H10 | Có được rời nhóm, xóa thành viên không? | Thành viên được rời, người tạo được xóa thành viên | Đã chốt |
 | H11 | Ai xem được lịch sử hoạt động? | Nhân viên và Quản trị viên, và không ai sửa hay xóa được trên web. Không ghi mật khẩu, số điện thoại hay địa chỉ | Đã chốt |
+| H12 | Khách có được chat với nhau không? | Không. Khách hỏi chatbot về sản phẩm và đơn hàng, chat nội bộ chỉ dành cho nhân viên | Đã chốt |
 
 ## 8. Không làm trong bản thực tập
 
-Nhiều người bán, thanh toán online, phí giao hàng, mã giảm giá, đánh giá sản phẩm, quên mật khẩu qua email, gửi file hoặc gọi thoại trong chat, sửa hoặc xóa từng tin nhắn, Gantt, chấm công.
+Nhiều người bán, thanh toán online, phí giao hàng, mã giảm giá, chat giữa khách với nhau, quên mật khẩu qua email, gửi file hoặc gọi thoại trong chat, sửa hoặc xóa từng tin nhắn, Gantt, chấm công.

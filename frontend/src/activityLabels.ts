@@ -24,4 +24,8 @@ export const activityLabels: Record<ActivityAction, string> = {
   AccountUnlocked: 'Mở khóa tài khoản',
   AccountPromoted: 'Đưa khách lên nhân viên',
   AccountDemoted: 'Gỡ quyền nhân viên',
+  ProfileUpdated: 'Sửa thông tin cá nhân',
+  AvatarChanged: 'Đổi ảnh đại diện',
+  PasswordChanged: 'Đổi mật khẩu',
+  PasswordSet: 'Đặt mật khẩu lần đầu',
 }
