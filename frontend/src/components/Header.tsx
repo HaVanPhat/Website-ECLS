@@ -1,16 +1,17 @@
 import { Link, useLocation } from 'react-router'
-import { useAuthStore } from '../authStore.ts'
-import { useCartStore } from '../cartStore.ts'
+import { useAuthStore, useIsStaff } from '../authStore.ts'
+import { useCartItems } from '../cartStore.ts'
 import HeaderToggle from './HeaderToggle.tsx'
 import MainNav from './MainNav.tsx'
 import SearchBox from './SearchBox.tsx'
+import UserMenu from './UserMenu.tsx'
 
 // Header chung của mọi trang, kể cả trang quản trị. Chỉ menu ở thanh xanh bên dưới là khác nhau.
 export default function Header() {
   const session = useAuthStore((state) => state.session)
-  const logout = useAuthStore((state) => state.logout)
+  const isStaff = useIsStaff()
   // Số món khác nhau trong giỏ, không phải tổng số lượng.
-  const cartCount = useCartStore((state) => state.items.length)
+  const cartCount = useCartItems().length
   const location = useLocation()
 
   // Nhớ trang đang xem để đăng nhập xong thì quay lại đúng trang đó.
@@ -39,43 +40,31 @@ export default function Header() {
           </div>
 
           <div className="ml-auto flex flex-wrap items-center justify-end gap-2 text-sm whitespace-nowrap md:text-base">
-            <HeaderToggle to="/cart">Giỏ hàng{cartCount > 0 && ` (${cartCount})`}</HeaderToggle>
-            {session?.user.roles.includes('Customer') && (
-              <>
-                <Link
-                  to="/orders"
-                  className="rounded-md border border-brand px-2 py-2 text-brand-dark hover:bg-brand-light"
-                >
-                  Đơn hàng
-                </Link>
-                <Link
-                  to="/addresses"
-                  className="rounded-md border border-brand px-2 py-2 text-brand-dark hover:bg-brand-light"
-                >
-                  Địa chỉ
-                </Link>
-              </>
+            {isStaff ? (
+              <HeaderToggle to="/admin">Quản trị</HeaderToggle>
+            ) : (
+              <HeaderToggle to="/cart">
+                <svg viewBox="0 0 24 24" aria-hidden="true" className="w-5">
+                  <path
+                    d="M2 3h3l2.5 12h11L21 7H6M9 20h.01M17 20h.01"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                </svg>
+                Giỏ hàng{cartCount > 0 && ` (${cartCount})`}
+              </HeaderToggle>
             )}
-            {session?.user.roles.includes('Staff') && <HeaderToggle to="/admin">Quản trị</HeaderToggle>}
             {session ? (
-              <>
-                {/* Điện thoại không đủ chỗ nên ẩn tên. Màn hình lớn thì tên dài được cắt bớt. */}
-                <span title={session.user.fullName} className="hidden max-w-28 truncate font-medium md:inline">
-                  {session.user.fullName}
-                </span>
-                <button
-                  type="button"
-                  onClick={logout}
-                  className="cursor-pointer rounded-md bg-brand px-2 py-2 text-white hover:bg-brand-dark"
-                >
-                  Đăng xuất
-                </button>
-              </>
+              // key để đổi sang tài khoản khác thì menu bắt đầu lại ở trạng thái đóng.
+              <UserMenu key={session.user.id} user={session.user} />
             ) : (
               <Link
                 to="/login"
                 state={loginState}
-                className="rounded-md bg-brand px-2 py-2 text-white hover:bg-brand-dark"
+                className="rounded-md border border-brand bg-brand px-3 py-2 text-white hover:bg-brand-dark"
               >
                 Đăng nhập
               </Link>

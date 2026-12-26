@@ -1,6 +1,6 @@
 # Danh sách use case
 
-> Trạng thái: bản 11, cập nhật 25/12/2026: thêm sổ địa chỉ (KH13) và chọn vị trí trên bản đồ (KH14). Dùng để thiết kế database. Các quyết định ở mục 7 đều đã chốt.
+> Trạng thái: bản 12, cập nhật 26/12/2026: mỗi tài khoản một giỏ hàng (KH06), thêm đổi tài khoản (KH05) và trang cá nhân (KH15). Dùng để thiết kế database. Các quyết định ở mục 7 đều đã chốt.
 
 **Use case** là một việc mà người dùng làm được trên hệ thống để đạt một mục đích, ví dụ "Đặt hàng". Nó mô tả người dùng làm gì, chưa nói tới code hay bảng dữ liệu.
 
@@ -22,8 +22,8 @@ Quản trị viên làm được mọi việc của Nhân viên. Mục 3 áp d�
 | KH02 | Tìm kiếm sản phẩm | Không | Tìm theo tên sản phẩm, không phân biệt dấu và chữ hoa, chữ thường |
 | KH03 | Xem chi tiết sản phẩm | Không | Xem ảnh, mô tả, cơ sở sản xuất; chọn phân loại (ví dụ 100g, 500g) để xem giá, còn hàng hay hết |
 | KH04 | Đăng ký tài khoản | Không | Nhập họ tên, email và mật khẩu từ 8 ký tự. Mỗi email chỉ đăng ký được một tài khoản |
-| KH05 | Đăng nhập, đăng xuất | | Nhân viên và Quản trị viên cũng dùng chức năng này. Nhập sai mật khẩu 5 lần thì bị khóa 5 phút. Mỗi lần đăng nhập có hạn 8 giờ |
-| KH06 | Quản lý giỏ hàng | Không | Thêm sản phẩm theo phân loại đã chọn, đổi số lượng, xóa. Giỏ lưu trên trình duyệt |
+| KH05 | Đăng nhập, đăng xuất | | Nhân viên và Quản trị viên cũng dùng chức năng này. Nhập sai mật khẩu 5 lần thì bị khóa 5 phút. Mỗi lần đăng nhập có hạn 8 giờ. Nhân viên và Quản trị viên có thêm nút "Đổi tài khoản" |
+| KH06 | Quản lý giỏ hàng | Không | Thêm sản phẩm theo phân loại đã chọn, đổi số lượng, xóa. Giỏ lưu trên trình duyệt, mỗi tài khoản một giỏ riêng. Món chọn lúc chưa đăng nhập được gộp vào giỏ của khách khi đăng nhập. Nhân viên và Quản trị viên không có giỏ hàng |
 | KH07 | Đặt hàng COD | Có | Nhập thông tin nhận hàng và đặt đơn, trả tiền khi nhận |
 | KH08 | Theo dõi đơn hàng | Có | Xem danh sách, chi tiết và trạng thái đơn của chính mình |
 | KH09 | Hủy đơn hàng | Có | Hủy được đơn của mình tới trước khi "Đang giao" |
@@ -32,6 +32,7 @@ Quản trị viên làm được mọi việc của Nhân viên. Mục 3 áp d�
 | KH12 | Tra cứu đơn hàng qua chatbot | Có | Chỉ xem được đơn của chính mình |
 | KH13 | Quản lý sổ địa chỉ | Có | Thêm, sửa, xóa địa chỉ nhận hàng, kèm ghi chú số nhà, tầng, phòng, và chọn địa chỉ mặc định. Chỉ thấy sổ của chính mình |
 | KH14 | Chọn vị trí trên bản đồ | Có | Mở cửa sổ bản đồ, ghim hoặc lấy vị trí hiện tại, bấm OK thì địa chỉ tự điền |
+| KH15 | Xem trang cá nhân | Có | Xem họ tên, email và loại tài khoản. Nhân viên và Quản trị viên cũng dùng chức năng này. Chưa sửa được |
 
 Chatbot không đặt hàng và không thêm sản phẩm vào giỏ.
 

@@ -16,7 +16,7 @@ export default function HeaderToggle({ to, children }: HeaderToggleProps) {
     <Link
       to={isOpen ? '/' : to}
       aria-current={isOpen ? 'true' : undefined}
-      className={`rounded-md border border-brand px-2 py-2 ${isOpen ? 'bg-brand text-white hover:bg-brand-dark' : 'text-brand-dark hover:bg-brand-light'}`}
+      className={`flex items-center gap-2 rounded-md border border-brand px-3 py-2 ${isOpen ? 'bg-brand text-white hover:bg-brand-dark' : 'text-brand-dark hover:bg-brand-light'}`}
     >
       {children}
     </Link>

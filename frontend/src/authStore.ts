@@ -21,3 +21,8 @@ export const useAuthStore = create<AuthState>()(
     { name: 'auth' },
   ),
 )
+
+// Nhân viên và quản trị viên không mua hàng, nên giao diện ẩn phần giỏ hàng với họ.
+export function useIsStaff() {
+  return useAuthStore((state) => state.session?.user.roles.includes('Staff') ?? false)
+}
