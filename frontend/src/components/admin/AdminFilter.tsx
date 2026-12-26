@@ -1,17 +1,22 @@
 import type { SubmitEvent } from 'react'
 import { useSearchParams } from 'react-router'
 
-type AdminFilterProps = {
+type FilterSelect = {
   // Tên của ô chọn trên địa chỉ, ví dụ "status" hoặc "categoryId".
-  selectName: string
-  selectLabel: string
+  name: string
+  label: string
+  // Chữ của lựa chọn không lọc, ví dụ "Mọi trạng thái".
   allLabel: string
   options: { value: string; label: string }[]
+}
+
+type AdminFilterProps = {
+  selects: FilterSelect[]
   searchLabel: string
 }
 
-// Ô chọn và ô tìm kiếm ở đầu bảng. Điều kiện lọc nằm trên địa chỉ, nên tải lại trang vẫn còn.
-export default function AdminFilter({ selectName, selectLabel, allLabel, options, searchLabel }: AdminFilterProps) {
+// Các ô chọn và ô tìm kiếm ở đầu bảng. Điều kiện lọc nằm trên địa chỉ, nên tải lại trang vẫn còn.
+export default function AdminFilter({ selects, searchLabel }: AdminFilterProps) {
   const [searchParams, setSearchParams] = useSearchParams()
   const currentSearch = searchParams.get('search') ?? ''
 
@@ -31,19 +36,22 @@ export default function AdminFilter({ selectName, selectLabel, allLabel, options
 
   return (
     <div className="mb-4 flex flex-wrap gap-3">
-      <select
-        aria-label={selectLabel}
-        value={searchParams.get(selectName) ?? ''}
-        onChange={(event) => applyFilter(selectName, event.target.value)}
-        className="rounded-md border border-gray-300 bg-white px-3 py-2"
-      >
-        <option value="">{allLabel}</option>
-        {options.map((option) => (
-          <option key={option.value} value={option.value}>
-            {option.label}
-          </option>
-        ))}
-      </select>
+      {selects.map((select) => (
+        <select
+          key={select.name}
+          aria-label={select.label}
+          value={searchParams.get(select.name) ?? ''}
+          onChange={(event) => applyFilter(select.name, event.target.value)}
+          className="rounded-md border border-gray-300 bg-white px-3 py-2"
+        >
+          <option value="">{select.allLabel}</option>
+          {select.options.map((option) => (
+            <option key={option.value} value={option.value}>
+              {option.label}
+            </option>
+          ))}
+        </select>
+      ))}
       <form onSubmit={handleSubmit} role="search" className="flex min-w-64 flex-1">
         <input
           key={currentSearch}

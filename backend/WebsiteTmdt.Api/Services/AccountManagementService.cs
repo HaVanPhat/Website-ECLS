@@ -6,46 +6,84 @@ using WebsiteTmdt.Api.Models;
 
 namespace WebsiteTmdt.Api.Services;
 
-// Quản trị viên xem, tạo, khóa, mở khóa tài khoản nhân viên, đưa khách lên và gỡ quyền nhân viên.
+// Quản trị viên xem mọi tài khoản, tạo nhân viên, khóa, mở khóa, đưa khách lên và gỡ quyền nhân viên.
 // Không có xóa tài khoản, vì đơn hàng, công việc và tin nhắn cũ vẫn cần biết ai đã làm.
-public class StaffAccountService
+public class AccountManagementService
 {
     // Giống ProductService: tìm không phân biệt hoa thường và dấu.
     private const string SearchCollation = "Latin1_General_100_CI_AI";
 
-    private const int MaxCandidates = 10;
-
     private readonly AppDbContext _db;
     private readonly UserManager<AppUser> _userManager;
 
-    public StaffAccountService(AppDbContext db, UserManager<AppUser> userManager)
+    public AccountManagementService(AppDbContext db, UserManager<AppUser> userManager)
     {
         _db = db;
         _userManager = userManager;
     }
 
-    public async Task<List<StaffAccountDto>> GetListAsync()
+    public async Task<PagedResult<AccountDto>> GetListAsync(AccountQuery query)
     {
         var staffIds = UserIdsInRole(AppRoles.Staff);
         var adminIds = UserIdsInRole(AppRoles.Admin);
+        var users = _db.Users.AsQueryable();
 
-        return await _db.Users
-            .Where(u => staffIds.Contains(u.Id))
-            .OrderBy(u => u.Id)
-            .Select(u => new StaffAccountDto
+        // Quản trị viên cũng có vai trò Staff, nên lọc nhân viên phải bỏ quản trị viên ra.
+        users = query.Role switch
+        {
+            AccountRole.Admin => users.Where(u => adminIds.Contains(u.Id)),
+            AccountRole.Staff => users.Where(u => staffIds.Contains(u.Id) && !adminIds.Contains(u.Id)),
+            AccountRole.Customer => users.Where(u => !staffIds.Contains(u.Id)),
+            _ => users
+        };
+
+        users = query.Status switch
+        {
+            AccountStatus.Locked => users.Where(u => u.LockoutEnd == AppUser.LockedForever),
+            AccountStatus.Active => users.Where(u => u.LockoutEnd != AppUser.LockedForever),
+            _ => users
+        };
+
+        if (!string.IsNullOrWhiteSpace(query.Search))
+        {
+            var keyword = query.Search.Trim();
+            users = users.Where(u =>
+                u.Email!.Contains(keyword)
+                || EF.Functions.Collate(u.FullName, SearchCollation).Contains(keyword));
+        }
+
+        var totalItems = await users.CountAsync();
+
+        // Tài khoản mới nhất ở trên.
+        var items = await users
+            .OrderByDescending(u => u.Id)
+            .Skip((query.Page - 1) * query.PageSize)
+            .Take(query.PageSize)
+            .Select(u => new AccountDto
             {
                 Id = u.Id,
                 FullName = u.FullName,
                 Email = u.Email!,
-                IsAdmin = adminIds.Contains(u.Id),
-                IsLocked = u.LockoutEnd == AppUser.LockedForever,
+                Role = adminIds.Contains(u.Id) ? AccountRole.Admin
+                    : staffIds.Contains(u.Id) ? AccountRole.Staff
+                    : AccountRole.Customer,
+                Status = u.LockoutEnd == AppUser.LockedForever ? AccountStatus.Locked : AccountStatus.Active,
+                HasPassword = u.PasswordHash != null,
                 CreatedAt = u.CreatedAt
             })
             .ToListAsync();
+
+        return new PagedResult<AccountDto>
+        {
+            Items = items,
+            Page = query.Page,
+            PageSize = query.PageSize,
+            TotalItems = totalItems
+        };
     }
 
-    // Trả null khi email đã có người dùng, kể cả khi đó là tài khoản khách.
-    public async Task<StaffAccountDto?> CreateAsync(CreateStaffRequest request)
+    // Tạo tài khoản nhân viên. Trả null khi email đã có người dùng, kể cả khi đó là tài khoản khách.
+    public async Task<AccountDto?> CreateStaffAsync(CreateStaffAccountRequest request)
     {
         var email = request.Email.Trim();
         var user = new AppUser
@@ -70,53 +108,32 @@ public class StaffAccountService
 
         await transaction.CommitAsync();
 
-        return new StaffAccountDto
+        return new AccountDto
         {
             Id = user.Id,
             FullName = user.FullName,
             Email = email,
-            IsAdmin = false,
-            IsLocked = false,
+            Role = AccountRole.Staff,
+            Status = AccountStatus.Active,
+            HasPassword = true,
             CreatedAt = user.CreatedAt
         };
     }
 
-    // Vài khách khớp từ khóa nhất, đủ để quản trị viên chọn đúng người.
-    public async Task<List<StaffCandidateDto>> FindCandidatesAsync(string search)
-    {
-        var keyword = search.Trim();
-        var customerIds = UserIdsInRole(AppRoles.Customer);
-
-        return await _db.Users
-            .Where(u => customerIds.Contains(u.Id)
-                && (u.Email!.Contains(keyword)
-                    || EF.Functions.Collate(u.FullName, SearchCollation).Contains(keyword)))
-            .OrderBy(u => u.Email)
-            .Take(MaxCandidates)
-            .Select(u => new StaffCandidateDto
-            {
-                Id = u.Id,
-                FullName = u.FullName,
-                Email = u.Email!,
-                HasPassword = u.PasswordHash != null
-            })
-            .ToListAsync();
-    }
-
     // Đưa khách lên nhân viên: đổi vai trò, giữ nguyên tài khoản, đơn hàng cũ và sổ địa chỉ.
-    public async Task<StaffChangeResult> PromoteAsync(int id, string? password)
+    public async Task<AccountChangeResult> PromoteAsync(int id, string? password)
     {
         var user = await _userManager.FindByIdAsync(id.ToString());
         if (user == null || !await _userManager.IsInRoleAsync(user, AppRoles.Customer))
         {
-            return StaffChangeResult.NotFound;
+            return AccountChangeResult.NotFound;
         }
 
         // Nhân viên không đăng nhập bằng Google được, nên không có mật khẩu là không vào được nữa.
         var hasPassword = await _userManager.HasPasswordAsync(user);
         if (!hasPassword && string.IsNullOrEmpty(password))
         {
-            return StaffChangeResult.PasswordRequired;
+            return AccountChangeResult.PasswordRequired;
         }
 
         await using var transaction = await _db.Database.BeginTransactionAsync();
@@ -131,22 +148,21 @@ public class StaffAccountService
         await AnnouncementChannel.AddMemberAsync(_db, user.Id);
         await transaction.CommitAsync();
 
-        return StaffChangeResult.Success;
+        return AccountChangeResult.Success;
     }
 
-    // Gỡ quyền nhân viên: tài khoản trở lại là khách, không bị xóa.
-    public async Task<StaffChangeResult> DemoteAsync(int id)
+    // Gỡ quyền nhân viên: tài khoản trở lại là khách, không bị xóa. Đang bị khóa thì vẫn khóa.
+    public async Task<AccountChangeResult> DemoteAsync(int id)
     {
-        var (user, error) = await FindStaffAsync(id);
-        if (user == null)
+        var user = await _userManager.FindByIdAsync(id.ToString());
+        if (user == null || !await _userManager.IsInRoleAsync(user, AppRoles.Staff))
         {
-            return error;
+            return AccountChangeResult.NotFound;
         }
 
-        // Trang này không hiện khách, nên gỡ quyền khi đang khóa thì không còn chỗ nào để mở khóa.
-        if (user.LockoutEnd == AppUser.LockedForever)
+        if (await _userManager.IsInRoleAsync(user, AppRoles.Admin))
         {
-            return StaffChangeResult.MustUnlockFirst;
+            return AccountChangeResult.AdminNotAllowed;
         }
 
         await using var transaction = await _db.Database.BeginTransactionAsync();
@@ -155,38 +171,27 @@ public class StaffAccountService
         await AnnouncementChannel.RemoveMemberAsync(_db, user.Id);
         await transaction.CommitAsync();
 
-        return StaffChangeResult.Success;
+        return AccountChangeResult.Success;
     }
 
-    public async Task<StaffChangeResult> SetLockedAsync(int id, bool isLocked)
-    {
-        var (user, error) = await FindStaffAsync(id);
-        if (user == null)
-        {
-            return error;
-        }
-
-        // null là không khóa.
-        (await _userManager.SetLockoutEndDateAsync(user, isLocked ? AppUser.LockedForever : null)).ThrowIfFailed();
-        return StaffChangeResult.Success;
-    }
-
-    // Tìm nhân viên để khóa hoặc gỡ quyền. Không tìm được thì User là null và Error cho biết vì sao.
-    // Quản trị viên luôn bị từ chối, nhờ vậy không ai tự khóa mình và luôn còn người quản lý.
-    private async Task<(AppUser? User, StaffChangeResult Error)> FindStaffAsync(int id)
+    // Khóa hoặc mở khóa khách và nhân viên. Quản trị viên luôn bị từ chối,
+    // nhờ vậy không ai tự khóa mình và luôn còn người mở khóa được.
+    public async Task<AccountChangeResult> SetLockedAsync(int id, bool isLocked)
     {
         var user = await _userManager.FindByIdAsync(id.ToString());
-        if (user == null || !await _userManager.IsInRoleAsync(user, AppRoles.Staff))
+        if (user == null)
         {
-            return (null, StaffChangeResult.NotFound);
+            return AccountChangeResult.NotFound;
         }
 
         if (await _userManager.IsInRoleAsync(user, AppRoles.Admin))
         {
-            return (null, StaffChangeResult.AdminNotAllowed);
+            return AccountChangeResult.AdminNotAllowed;
         }
 
-        return (user, StaffChangeResult.Success);
+        // null là không khóa.
+        (await _userManager.SetLockoutEndDateAsync(user, isLocked ? AppUser.LockedForever : null)).ThrowIfFailed();
+        return AccountChangeResult.Success;
     }
 
     // Id của những người có một vai trò, nối bảng AspNetUserRoles với AspNetRoles.

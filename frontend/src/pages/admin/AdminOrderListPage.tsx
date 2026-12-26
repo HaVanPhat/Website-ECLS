@@ -30,10 +30,9 @@ export default function AdminOrderListPage() {
       <title>Quản lý đơn hàng | ECLS</title>
       <h1 className="mb-4 text-2xl font-bold">Đơn hàng</h1>
       <AdminFilter
-        selectName="status"
-        selectLabel="Lọc theo trạng thái"
-        allLabel="Mọi trạng thái"
-        options={statusOptions}
+        selects={[
+          { name: 'status', label: 'Lọc theo trạng thái', allLabel: 'Mọi trạng thái', options: statusOptions },
+        ]}
         searchLabel="Tìm theo mã đơn, tên hoặc số điện thoại người nhận"
       />
 

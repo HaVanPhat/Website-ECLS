@@ -28,7 +28,7 @@ export default function StaffForm({ onCreated, onClose }: StaffFormProps) {
       setError(isEmailTaken ? 'email' : 'root', { message: (error as Error).message })
       return
     }
-    await queryClient.invalidateQueries({ queryKey: ['admin-staff'] })
+    await queryClient.invalidateQueries({ queryKey: ['admin-accounts'] })
   }
 
   return (

@@ -81,7 +81,7 @@ builder.Services.AddScoped<AddressService>();
 builder.Services.AddScoped<OrderService>();
 builder.Services.AddScoped<OrderManagementService>();
 builder.Services.AddScoped<RevenueService>();
-builder.Services.AddScoped<StaffAccountService>();
+builder.Services.AddScoped<AccountManagementService>();
 builder.Services.AddScoped<AuthService>();
 builder.Services.AddScoped<IGoogleTokenVerifier, GoogleTokenVerifier>();
 
