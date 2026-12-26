@@ -1,6 +1,6 @@
 # Thiết kế database
 
-> Trạng thái: bản 11, cập nhật 26/12/2026: `WorkTasks` có thêm `ReturnReason`, 4 cột cho file giao việc và file báo cáo, và các trạng thái mới để quản trị viên duyệt. Dựa trên `docs/use-case.md` bản 22. Đã tạo database trên máy: EF Core tạo bảng từ code bằng migration.
+> Trạng thái: bản 12, cập nhật 26/12/2026: cột `Status` của `WorkTasks` nhận thêm giá trị `Unseen`, không đổi cấu trúc bảng; `WorkTasks` có thêm `ReturnReason`, 4 cột cho file giao việc và file báo cáo, và các trạng thái mới để quản trị viên duyệt. Dựa trên `docs/use-case.md` bản 23. Đã tạo database trên máy: EF Core tạo bảng từ code bằng migration.
 
 ## 1. Đọc trước khi xem bảng
 
@@ -293,7 +293,7 @@ Tên là `WorkTask` thay vì `Task`, vì C# đã có sẵn lớp `Task` dùng ch
 | AssigneeId | int | Không | FK tới `AspNetUsers`, người làm |
 | CreatedById | int | Không | FK tới `AspNetUsers`, quản trị viên giao việc |
 | DueDate | date | Không | Hạn, chỉ tính theo ngày |
-| Status | nvarchar(20) | Không | `Todo` (Chưa hoàn thành), `InReview` (Đang kiểm tra), `Done` (Đã hoàn thành) |
+| Status | nvarchar(20) | Không | `Unseen` (Chưa xem), `Todo` (Chưa hoàn thành), `InReview` (Đang kiểm tra), `Done` (Đã hoàn thành) |
 | ReturnReason | nvarchar(500) | Có | Lý do của lần trả lại gần nhất. Để trống là chưa bị trả lại |
 | CreatedAt | datetime2 | Không | |
 

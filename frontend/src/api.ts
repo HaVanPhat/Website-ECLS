@@ -377,6 +377,16 @@ export async function getWorkTaskFile(id: number, kind: WorkTaskFileKind): Promi
   return response.blob()
 }
 
+// Số việc chưa xem của người đang đăng nhập.
+export function getUnseenTaskCount(): Promise<number> {
+  return getJson('/api/admin/tasks/unseen-count')
+}
+
+// Người làm tự đánh dấu việc của mình là đã xem hoặc chưa xem.
+export function setWorkTaskSeen(id: number, isSeen: boolean): Promise<null> {
+  return postJson(`/api/admin/tasks/${id}/${isSeen ? 'seen' : 'unseen'}`, {})
+}
+
 // Người làm báo đã làm xong, chờ quản trị viên duyệt. File báo cáo không bắt buộc.
 export function submitWorkTask(id: number, report?: File): Promise<null> {
   const body = new FormData()

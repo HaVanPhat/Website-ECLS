@@ -43,14 +43,14 @@ public class WorkTaskTests : IClassFixture<ApiFactory>
         var staff = await CreateStaffAsync();
         Assert.Equal(HttpStatusCode.NoContent, await CreateTaskAsync(admin, GetUserId(staff)));
         var task = await GetOnlyTaskAsync(staff);
-        Assert.Equal(WorkTaskState.Todo, task.State);
+        Assert.Equal(WorkTaskState.Unseen, task.State);
 
         Assert.Equal(HttpStatusCode.NoContent, await SubmitAsync(staff, task.Id));
         Assert.Equal(WorkTaskState.InReview, (await GetOnlyTaskAsync(staff)).State);
 
         Assert.Equal(HttpStatusCode.NoContent, await ReturnAsync(admin, task.Id, "  Thiếu ảnh sản phẩm "));
         var returned = await GetOnlyTaskAsync(staff);
-        Assert.Equal(WorkTaskState.Todo, returned.State);
+        Assert.Equal(WorkTaskState.Unseen, returned.State);
         Assert.Equal("Thiếu ảnh sản phẩm", returned.ReturnReason);
 
         Assert.Equal(HttpStatusCode.NoContent, await SubmitAsync(staff, task.Id));
@@ -71,6 +71,74 @@ public class WorkTaskTests : IClassFixture<ApiFactory>
             logs.Select(l => l.Action));
         Assert.Equal(AccountRole.Staff, logs[1].UserRole);
         Assert.Equal(AccountRole.Admin, logs[4].UserRole);
+    }
+
+    [Fact]
+    public async Task SeenAndUnseen_ChangeTheCountOfTheAssigneeOnly()
+    {
+        var admin = await CreateAdminAsync();
+        var staff = await CreateStaffAsync();
+        var other = await CreateStaffAsync();
+        await CreateTaskAsync(admin, GetUserId(staff));
+        var id = (await GetOnlyTaskAsync(staff)).Id;
+        Assert.Equal(1, await CountUnseenAsync(staff));
+        Assert.Equal(0, await CountUnseenAsync(other));
+        Assert.Equal(0, await CountUnseenAsync(admin));
+
+        // Quản trị viên cũng không đánh dấu thay được.
+        Assert.Equal(HttpStatusCode.NotFound, await PostAsync(other, id, "seen"));
+        Assert.Equal(HttpStatusCode.NotFound, await PostAsync(admin, id, "seen"));
+        Assert.Equal(1, await CountUnseenAsync(staff));
+
+        Assert.Equal(HttpStatusCode.NoContent, await PostAsync(staff, id, "seen"));
+        Assert.Equal(WorkTaskState.Todo, (await GetOnlyTaskAsync(staff)).State);
+        Assert.Equal(0, await CountUnseenAsync(staff));
+
+        Assert.Equal(HttpStatusCode.NoContent, await PostAsync(staff, id, "unseen"));
+        Assert.Equal(WorkTaskState.Unseen, (await GetOnlyTaskAsync(staff)).State);
+        Assert.Equal(1, await CountUnseenAsync(staff));
+    }
+
+    // Nếu đổi được thì người làm rút được việc đang chờ duyệt, hoặc mở lại việc đã duyệt.
+    [Theory]
+    [InlineData(WorkTaskStatus.InReview)]
+    [InlineData(WorkTaskStatus.Done)]
+    public async Task SeenAndUnseen_AfterSubmitting_Return409(WorkTaskStatus status)
+    {
+        var staff = await CreateStaffAsync();
+        var id = await AddTaskAsync(GetUserId(staff), status: status);
+
+        Assert.Equal(HttpStatusCode.Conflict, await PostAsync(staff, id, "seen"));
+        Assert.Equal(HttpStatusCode.Conflict, await PostAsync(staff, id, "unseen"));
+        Assert.Equal(0, await CountUnseenAsync(staff));
+    }
+
+    [Fact]
+    public async Task Update_OnlyChangingTheAssigneeMakesTaskUnseen()
+    {
+        var admin = await CreateAdminAsync();
+        var staff = await CreateStaffAsync();
+        var other = await CreateStaffAsync();
+        var id = await AddTaskAsync(GetUserId(staff));
+
+        await UpdateTaskAsync(admin, id, GetUserId(staff), Today);
+        Assert.Equal(0, await CountUnseenAsync(staff));
+
+        await UpdateTaskAsync(admin, id, GetUserId(other), Today);
+        Assert.Equal(1, await CountUnseenAsync(other));
+    }
+
+    [Fact]
+    public async Task OverdueUnseenTask_IsInBothFilters()
+    {
+        var staff = await CreateStaffAsync();
+        var id = await AddTaskAsync(GetUserId(staff), -1, WorkTaskStatus.Unseen);
+
+        var task = Assert.Single(await GetOwnTasksAsync(staff, "state=Overdue"));
+        Assert.Equal(WorkTaskState.Overdue, task.State);
+        Assert.True(task.IsUnseen);
+        Assert.Equal(id, Assert.Single(await GetOwnTasksAsync(staff, "state=Unseen")).Id);
+        Assert.Empty(await GetOwnTasksAsync(staff, "state=Todo"));
     }
 
     // Đây là quy định chính: nhân viên không tự đánh dấu hoàn thành.
@@ -366,6 +434,9 @@ public class WorkTaskTests : IClassFixture<ApiFactory>
         var page = await client.GetFromJsonAsync<PagedResult<WorkTaskDto>>($"{TasksUrl}?{query}", JsonOptions);
         return page!.Items;
     }
+
+    private static Task<int> CountUnseenAsync(HttpClient client) =>
+        client.GetFromJsonAsync<int>($"{TasksUrl}/unseen-count");
 
     // Việc duy nhất được giao cho người đang đăng nhập.
     private static async Task<WorkTaskDto> GetOnlyTaskAsync(HttpClient client) =>
