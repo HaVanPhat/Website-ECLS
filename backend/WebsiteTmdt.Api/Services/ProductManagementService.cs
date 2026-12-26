@@ -14,7 +14,9 @@ public enum ProductSaveResult
     VariantNotFound,
     CategoryNotFound,
     DuplicateVariantName,
-    StaleData
+    StaleData,
+    ImageTooLarge,
+    InvalidImage
 }
 
 // Logic quản lý sản phẩm cho nhân viên. Tách khỏi ProductService vì bên đó luôn giấu hàng đã ẩn,
@@ -25,10 +27,12 @@ public class ProductManagementService
     private const string SearchCollation = "Latin1_General_100_CI_AI";
 
     private readonly AppDbContext _db;
+    private readonly ProductImageStorage _imageStorage;
 
-    public ProductManagementService(AppDbContext db)
+    public ProductManagementService(AppDbContext db, ProductImageStorage imageStorage)
     {
         _db = db;
+        _imageStorage = imageStorage;
     }
 
     public async Task<PagedResult<ManageProductListItemDto>> GetListAsync(ProductQuery query)
@@ -184,6 +188,35 @@ public class ProductManagementService
         variant.StockQuantity = request.StockQuantity!.Value;
         variant.IsHidden = request.IsHidden!.Value;
         return await TrySaveAsync();
+    }
+
+    // Mỗi sản phẩm có một ảnh, nên tải ảnh mới là thay ảnh cũ.
+    public async Task<ProductSaveResult> UpdateImageAsync(int id, IFormFile file)
+    {
+        var product = await _db.Products.FindAsync(id);
+        if (product == null)
+        {
+            return ProductSaveResult.ProductNotFound;
+        }
+
+        if (file.Length > ProductImageStorage.MaxMegabytes * 1024 * 1024)
+        {
+            return ProductSaveResult.ImageTooLarge;
+        }
+
+        var newImageUrl = await _imageStorage.SaveAsync(file);
+        if (newImageUrl == null)
+        {
+            return ProductSaveResult.InvalidImage;
+        }
+
+        var oldImageUrl = product.ImageUrl;
+        product.ImageUrl = newImageUrl;
+        await _db.SaveChangesAsync();
+
+        // Xóa ảnh cũ sau cùng: nếu lưu database bị lỗi thì sản phẩm vẫn còn ảnh cũ.
+        _imageStorage.Delete(oldImageUrl);
+        return ProductSaveResult.Success;
     }
 
     private static ProductVariant ToVariant(SaveVariantRequest request)

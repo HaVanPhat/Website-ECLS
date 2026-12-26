@@ -1,15 +1,22 @@
 import { useAuthStore } from './authStore.ts'
 import type {
   Address,
+  AdminOrderDetail,
+  AdminOrderPage,
+  AdminProductDetail,
+  AdminProductPage,
   Category,
   CreateOrderRequest,
   LoginResponse,
   MapLocation,
   OrderDetail,
   OrderPage,
+  OrderStatus,
   ProductDetail,
   ProductPage,
   SaveAddressRequest,
+  SaveProductRequest,
+  SaveVariantRequest,
   User,
 } from './types.ts'
 
@@ -159,4 +166,83 @@ export function findLocation(address: string): Promise<{ location: MapLocation |
 
 export function deleteAddress(id: number): Promise<null> {
   return sendRequest(`/api/addresses/${id}`, 'Không xóa được địa chỉ.', { method: 'DELETE' })
+}
+
+// ----- Trang quản trị: backend chỉ cho nhân viên và quản trị viên gọi -----
+
+export function getAdminOrders(status: string, search: string, page: number): Promise<AdminOrderPage> {
+  const params = new URLSearchParams({ page: String(page), pageSize: '20' })
+  if (status) params.set('status', status)
+  if (search) params.set('search', search)
+
+  return getJson(`/api/admin/orders?${params}`)
+}
+
+export function getAdminOrder(id: string): Promise<AdminOrderDetail> {
+  return getJson(`/api/admin/orders/${encodeURIComponent(id)}`)
+}
+
+export function updateOrderStatus(id: number, status: OrderStatus): Promise<null> {
+  return sendJson('PUT', `/api/admin/orders/${id}/status`, { status })
+}
+
+export function cancelOrderByStaff(id: number, reason: string): Promise<null> {
+  return postJson(`/api/admin/orders/${id}/cancel`, { reason })
+}
+
+export function createCategory(name: string): Promise<Category> {
+  return postJson('/api/categories', { name })
+}
+
+export function updateCategory(id: number, name: string): Promise<null> {
+  return sendJson('PUT', `/api/categories/${id}`, { name })
+}
+
+export function deleteCategory(id: number): Promise<null> {
+  return sendRequest(`/api/categories/${id}`, 'Không xóa được danh mục.', { method: 'DELETE' })
+}
+
+export function getAdminProducts(categoryId: string, search: string, page: number): Promise<AdminProductPage> {
+  const params = new URLSearchParams({ page: String(page), pageSize: '20' })
+  if (categoryId) params.set('categoryId', categoryId)
+  if (search) params.set('search', search)
+
+  return getJson(`/api/admin/products?${params}`)
+}
+
+export function getAdminProduct(id: string): Promise<AdminProductDetail> {
+  return getJson(`/api/admin/products/${encodeURIComponent(id)}`)
+}
+
+export function createProduct(
+  request: SaveProductRequest & { variants: SaveVariantRequest[] },
+): Promise<AdminProductDetail> {
+  return postJson('/api/admin/products', request)
+}
+
+export function updateProduct(id: number, request: SaveProductRequest & { isHidden: boolean }): Promise<null> {
+  return sendJson('PUT', `/api/admin/products/${id}`, request)
+}
+
+export function addVariant(productId: number, request: SaveVariantRequest): Promise<null> {
+  return postJson(`/api/admin/products/${productId}/variants`, request)
+}
+
+export function updateVariant(
+  productId: number,
+  variantId: number,
+  request: SaveVariantRequest & { isHidden: boolean; rowVersion: string },
+): Promise<null> {
+  return sendJson('PUT', `/api/admin/products/${productId}/variants/${variantId}`, request)
+}
+
+export function updateProductImage(id: number, file: File): Promise<null> {
+  // FormData gửi được file. Không tự đặt Content-Type, trình duyệt lo phần đó.
+  const body = new FormData()
+  body.append('file', file)
+
+  return sendRequest(`/api/admin/products/${id}/image`, 'Không tải được ảnh lên. Vui lòng thử lại sau.', {
+    method: 'PUT',
+    body,
+  })
 }

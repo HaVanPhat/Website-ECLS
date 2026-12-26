@@ -12,7 +12,8 @@ type PinMapProps = {
   pin: MapLocation | null
   // Chỗ cần đưa bản đồ tới. Khách tự bấm hay kéo ghim thì không đổi giá trị này, bản đồ đứng yên.
   focus: MapLocation | null
-  onPinChange: (pin: MapLocation) => void
+  // Không truyền thì bản đồ chỉ để xem, không đổi được ghim.
+  onPinChange?: (pin: MapLocation) => void
 }
 
 // Chưa có ghim thì mở bản đồ ở Thái Nguyên.
@@ -37,7 +38,7 @@ function toLocation(position: L.LatLng): MapLocation {
 // Phần này phải nằm trong MapContainer thì mới gọi được useMap và useMapEvents.
 function MapBehavior({ focus, onPinChange }: Pick<PinMapProps, 'focus' | 'onPinChange'>) {
   const map = useMap()
-  useMapEvents({ click: (event) => onPinChange(toLocation(event.latlng)) })
+  useMapEvents({ click: (event) => onPinChange?.(toLocation(event.latlng)) })
 
   useEffect(() => {
     if (focus) map.setView([focus.latitude, focus.longitude], 17)
@@ -66,8 +67,8 @@ export default function PinMap({ pin, focus, onPinChange }: PinMapProps) {
           position={[pin.latitude, pin.longitude]}
           icon={pinIcon}
           alt="Vị trí nhận hàng"
-          draggable
-          eventHandlers={{ dragend: (event) => onPinChange(toLocation(event.target.getLatLng())) }}
+          draggable={onPinChange !== undefined}
+          eventHandlers={{ dragend: (event) => onPinChange?.(toLocation(event.target.getLatLng())) }}
         />
       )}
     </MapContainer>

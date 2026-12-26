@@ -28,6 +28,7 @@ public class AuthorizationTests : IClassFixture<ApiFactory>
         { "PUT", "/api/admin/products/1" },
         { "POST", "/api/admin/products/1/variants" },
         { "PUT", "/api/admin/products/1/variants/1" },
+        { "PUT", "/api/admin/products/1/image" },
         { "GET", "/api/admin/orders" },
         { "GET", "/api/admin/orders/1" },
         { "PUT", "/api/admin/orders/1/status" },

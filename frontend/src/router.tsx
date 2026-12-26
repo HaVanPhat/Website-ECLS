@@ -1,5 +1,11 @@
-import { createBrowserRouter } from 'react-router'
+import { createBrowserRouter, Navigate } from 'react-router'
+import AdminLayout from './components/admin/AdminLayout.tsx'
 import Layout from './components/Layout.tsx'
+import AdminCategoryPage from './pages/admin/AdminCategoryPage.tsx'
+import AdminOrderDetailPage from './pages/admin/AdminOrderDetailPage.tsx'
+import AdminOrderListPage from './pages/admin/AdminOrderListPage.tsx'
+import AdminProductListPage from './pages/admin/AdminProductListPage.tsx'
+import AdminProductPage from './pages/admin/AdminProductPage.tsx'
 import AddressListPage from './pages/AddressListPage.tsx'
 import CartPage from './pages/CartPage.tsx'
 import CheckoutPage from './pages/CheckoutPage.tsx'
@@ -25,6 +31,21 @@ export const router = createBrowserRouter([
       { path: '/addresses', element: <AddressListPage /> },
       { path: '/login', element: <LoginPage /> },
       { path: '/register', element: <RegisterPage /> },
+      { path: '*', element: <NotFoundPage /> },
+    ],
+  },
+  {
+    // Trang quản trị có khung và menu riêng. AdminLayout chặn người không phải nhân viên.
+    path: '/admin',
+    element: <AdminLayout />,
+    children: [
+      { index: true, element: <Navigate to="/admin/orders" replace /> },
+      { path: 'orders', element: <AdminOrderListPage /> },
+      { path: 'orders/:id', element: <AdminOrderDetailPage /> },
+      { path: 'products', element: <AdminProductListPage /> },
+      { path: 'products/new', element: <AdminProductPage /> },
+      { path: 'products/:id', element: <AdminProductPage /> },
+      { path: 'categories', element: <AdminCategoryPage /> },
       { path: '*', element: <NotFoundPage /> },
     ],
   },

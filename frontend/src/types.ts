@@ -130,6 +130,98 @@ export type OrderDetail = {
   items: OrderItem[]
 }
 
+// ----- Trang quản trị -----
+
+export type AdminOrderListItem = {
+  id: number
+  status: OrderStatus
+  receiverName: string
+  receiverPhone: string
+  totalAmount: number
+  createdAt: string
+}
+
+export type AdminOrderPage = {
+  items: AdminOrderListItem[]
+  page: number
+  pageSize: number
+  totalItems: number
+  totalPages: number
+}
+
+export type OrderStatusHistory = {
+  // null ở dòng đầu tiên, lúc khách đặt hàng.
+  fromStatus: OrderStatus | null
+  toStatus: OrderStatus
+  changedByName: string
+  changedAt: string
+}
+
+// Giống đơn khách xem, thêm người đặt, vị trí ghim, bước tiếp theo và lịch sử.
+export type AdminOrderDetail = OrderDetail & {
+  customerName: string
+  customerEmail: string | null
+  latitude: number | null
+  longitude: number | null
+  completedAt: string | null
+  // null khi đơn đã kết thúc.
+  nextStatus: OrderStatus | null
+  statusHistories: OrderStatusHistory[]
+}
+
+export type AdminProductListItem = {
+  id: number
+  name: string
+  categoryName: string
+  unit: string
+  imageUrl: string | null
+  isHidden: boolean
+  variantCount: number
+  minPrice: number
+  maxPrice: number
+  totalStock: number
+}
+
+export type AdminProductPage = {
+  items: AdminProductListItem[]
+  page: number
+  pageSize: number
+  totalItems: number
+  totalPages: number
+}
+
+export type AdminProductVariant = ProductVariant & {
+  isHidden: boolean
+  // Gửi lại nguyên giá trị này khi lưu, để backend biết phân loại có vừa bị đổi không.
+  rowVersion: string
+}
+
+export type AdminProductDetail = {
+  id: number
+  categoryId: number
+  name: string
+  description: string | null
+  producerName: string
+  unit: string
+  imageUrl: string | null
+  isHidden: boolean
+  variants: AdminProductVariant[]
+}
+
+export type SaveProductRequest = {
+  categoryId: number
+  name: string
+  description: string
+  producerName: string
+  unit: string
+}
+
+export type SaveVariantRequest = {
+  name: string
+  price: number
+  stockQuantity: number
+}
+
 export type User = {
   id: number
   fullName: string

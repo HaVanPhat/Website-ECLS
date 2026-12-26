@@ -79,6 +79,15 @@ public class AdminProductsController : ControllerBase
         return result == ProductSaveResult.Success ? NoContent() : ToProblem(result);
     }
 
+    // Nhận file trong form thay vì JSON, vì JSON không chứa được file.
+    [HttpPut("{id:int}/image")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    public async Task<IActionResult> UpdateImage(int id, IFormFile file)
+    {
+        var result = await _productManagementService.UpdateImageAsync(id, file);
+        return result == ProductSaveResult.Success ? NoContent() : ToProblem(result);
+    }
+
     // Đổi lỗi nghiệp vụ thành mã HTTP và câu báo cho nhân viên, dùng chung cho mọi thao tác lưu.
     private ObjectResult ToProblem(ProductSaveResult result)
     {
@@ -95,6 +104,11 @@ public class AdminProductsController : ControllerBase
                 detail: "Danh mục không tồn tại.", statusCode: StatusCodes.Status400BadRequest),
             ProductSaveResult.DuplicateVariantName => Problem(
                 detail: "Sản phẩm có hai phân loại trùng tên.", statusCode: StatusCodes.Status409Conflict),
+            ProductSaveResult.ImageTooLarge => Problem(
+                detail: $"Ảnh tối đa {ProductImageStorage.MaxMegabytes} MB.",
+                statusCode: StatusCodes.Status400BadRequest),
+            ProductSaveResult.InvalidImage => Problem(
+                detail: "Chỉ nhận ảnh JPG, PNG hoặc WebP.", statusCode: StatusCodes.Status400BadRequest),
             _ => throw new ArgumentOutOfRangeException(nameof(result), result, "Chưa có câu báo cho kết quả này.")
         };
     }

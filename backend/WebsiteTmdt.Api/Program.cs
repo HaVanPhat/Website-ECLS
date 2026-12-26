@@ -60,6 +60,8 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
 builder.Services.AddScoped<CategoryService>();
 builder.Services.AddScoped<ProductService>();
 builder.Services.AddScoped<ProductManagementService>();
+// Singleton: dùng chung một bản, vì class này chỉ giữ tên thư mục chứa ảnh.
+builder.Services.AddSingleton<ProductImageStorage>();
 builder.Services.AddScoped<AddressService>();
 builder.Services.AddScoped<OrderService>();
 builder.Services.AddScoped<OrderManagementService>();
@@ -122,6 +124,13 @@ if (app.Environment.IsDevelopment())
 }
 
 app.UseHttpsRedirection();
+
+// Trả file ảnh sản phẩm khi trình duyệt xin địa chỉ /uploads/products/... Ai cũng xem được ảnh.
+app.UseStaticFiles(new StaticFileOptions
+{
+    RequestPath = ProductImageStorage.BaseUrl,
+    FileProvider = app.Services.GetRequiredService<ProductImageStorage>().FileProvider
+});
 
 // Phải theo thứ tự này: biết là ai trước, rồi mới xét được quyền.
 app.UseAuthentication();

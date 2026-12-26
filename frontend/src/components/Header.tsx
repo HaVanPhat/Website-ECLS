@@ -52,6 +52,14 @@ export default function Header() {
                 </Link>
               </>
             )}
+            {session?.user.roles.includes('Staff') && (
+              <Link
+                to="/admin"
+                className="rounded-md border border-brand px-2 py-2 text-brand-dark hover:bg-brand-light"
+              >
+                Quản trị
+              </Link>
+            )}
             {session ? (
               <>
                 {/* Điện thoại không đủ chỗ nên ẩn tên. Màn hình lớn thì tên dài được cắt bớt. */}
