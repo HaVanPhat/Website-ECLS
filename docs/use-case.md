@@ -1,6 +1,6 @@
 # Danh sách use case
 
-> Trạng thái: bản 21, cập nhật 26/12/2026: công việc phải được quản trị viên duyệt mới hoàn thành (NV08, QT07, H13). Dùng để thiết kế database. Các quyết định ở mục 7 đều đã chốt.
+> Trạng thái: bản 22, cập nhật 26/12/2026: công việc phải được quản trị viên duyệt mới hoàn thành (NV08, QT07, H13); ghim file giao việc và nộp file báo cáo, mọi nhân viên xem được (NV07, NV08, H14). Dùng để thiết kế database. Các quyết định ở mục 7 đều đã chốt.
 
 **Use case** là một việc mà người dùng làm được trên hệ thống để đạt một mục đích, ví dụ "Đặt hàng". Nó mô tả người dùng làm gì, chưa nói tới code hay bảng dữ liệu.
 
@@ -47,8 +47,8 @@ Chatbot không đặt hàng và không thêm sản phẩm vào giỏ.
 | NV04 | Quản lý danh mục | Thêm, sửa danh mục. Chỉ xóa được danh mục chưa có sản phẩm |
 | NV05 | Quản lý sản phẩm | Thêm, sửa thông tin, đơn vị tính, phân loại và giá; tải ảnh; ẩn hoặc hiện sản phẩm, phân loại |
 | NV06 | Cập nhật tồn kho | Sửa số lượng còn lại của từng phân loại |
-| NV07 | Xem công việc được giao | Xem nội dung, hạn, trạng thái và lý do trả lại của việc giao cho mình. Lọc theo trạng thái |
-| NV08 | Gửi kiểm tra công việc | Làm xong thì bấm "Gửi kiểm tra" để quản trị viên duyệt. Không tự đánh dấu hoàn thành được |
+| NV07 | Xem công việc | Xem ghi chú, hạn, trạng thái, tải file giao việc và file báo cáo. Mặc định hiện việc của mình, chọn được "Việc của mọi người". Lý do trả lại chỉ người làm và Quản trị viên thấy |
+| NV08 | Gửi kiểm tra công việc | Làm xong thì bấm "Gửi kiểm tra" để quản trị viên duyệt, kèm file báo cáo nếu có. Chỉ gửi được việc của mình. Không tự đánh dấu hoàn thành được |
 | NV09 | Chat riêng | Nhắn tin với một nhân viên khác. Mỗi cặp chỉ có một cuộc trò chuyện |
 | NV10 | Tạo và quản lý nhóm chat | Tạo nhóm, mời nhiều nhân viên. Người tạo được đổi tên, xóa thành viên và xóa nhóm |
 | NV11 | Chat trong nhóm | Nhắn tin, xem tin cũ trong nhóm mình tham gia, rời nhóm |
@@ -62,7 +62,7 @@ Chatbot không đặt hàng và không thêm sản phẩm vào giỏ.
 |---|---|---|
 | QT01 | Xem báo cáo doanh thu | Xem doanh thu và số đơn theo khoảng ngày, tối đa 366 ngày mỗi lần. Chỉ tính tiền hàng của đơn "Hoàn thành", xếp vào ngày hoàn thành theo giờ Việt Nam |
 | QT02 | Quản lý tài khoản | Làm ngay trên danh sách ở NV13. Khóa, mở khóa khách và nhân viên. Tạo tài khoản nhân viên và đặt mật khẩu ban đầu. Khóa là vô thời hạn tới khi mở khóa, và người đang đăng nhập bị thoát ở lần thao tác kế tiếp. Không khóa được tài khoản quản trị viên |
-| QT03 | Tạo và giao công việc | Tạo, sửa việc, chọn người làm và hạn. Giao được cho nhân viên hoặc quản trị viên không bị khóa. Hạn không ở trong quá khứ. Chỉ sửa được khi việc chưa gửi kiểm tra |
+| QT03 | Tạo và giao công việc | Tạo, sửa việc, chọn người làm và hạn, ghim một file và viết ghi chú ngắn. Giao được cho nhân viên hoặc quản trị viên không bị khóa. Hạn không ở trong quá khứ. Chỉ sửa được khi việc chưa gửi kiểm tra |
 | QT04 | Theo dõi công việc | Xem mọi việc, lọc theo người làm và trạng thái |
 | QT05 | Đăng thông báo | Gửi tin vào kênh "Thông báo" cho mọi nhân viên |
 | QT06 | Đưa khách lên nhân viên, gỡ quyền nhân viên | Làm ngay trên dòng của tài khoản trong danh sách. Tài khoản tạo bằng Google thì phải đặt mật khẩu ban đầu. Gỡ quyền thì tài khoản trở lại là khách, không bị xóa. Người bị đổi vai trò phải đăng nhập lại. Không gỡ được quản trị viên. Tài khoản đang bị khóa thì vẫn khóa sau khi đổi vai trò |
@@ -193,6 +193,12 @@ Màu của nhãn: Chưa hoàn thành xám, Quá hạn đỏ, Đang kiểm tra v�
 - Quản trị viên nhận việc cũng phải gửi kiểm tra, rồi mới duyệt được, kể cả việc của chính mình.
 - Việc bị trả lại sau khi đã qua hạn thì lại hiện "Quá hạn".
 
+**File của công việc:**
+- Mỗi việc có tối đa hai file: file giao việc do Quản trị viên ghim và file báo cáo do người làm nộp. Cả hai đều không bắt buộc.
+- Chỉ nhận PDF, Word (.docx), Excel (.xlsx), tối đa 10 MB. Hệ thống xem cả nội dung file, không chỉ đuôi file.
+- Mọi nhân viên tải được file của nhau. Khách và người chưa đăng nhập thì không. PDF xem được ngay trên trình duyệt.
+- Gửi lại sau khi bị trả lại: chọn file mới thì thay file báo cáo cũ, bỏ trống thì giữ file cũ.
+
 ### NV09 đến NV12, QT05. Chat nội bộ
 
 Có 3 loại cuộc trò chuyện, đều chỉ gửi tin nhắn văn bản:
@@ -238,6 +244,7 @@ Có 3 loại cuộc trò chuyện, đều chỉ gửi tin nhắn văn bản:
 | H11 | Ai xem được lịch sử hoạt động? | Nhân viên và Quản trị viên, và không ai sửa hay xóa được trên web. Không ghi mật khẩu, số điện thoại hay địa chỉ | Đã chốt |
 | H12 | Khách có được chat với nhau không? | Không. Khách hỏi chatbot về sản phẩm và đơn hàng, chat nội bộ chỉ dành cho nhân viên | Đã chốt |
 | H13 | Nhân viên có tự đánh dấu việc đã hoàn thành được không? | Không. Nhân viên gửi kiểm tra, quản trị viên duyệt hoặc trả lại | Đã chốt |
+| H14 | Nhân viên có xem được file công việc của nhau không? | Có, mọi nhân viên đọc và tải được | Đã chốt |
 
 ## 8. Không làm trong bản thực tập
 

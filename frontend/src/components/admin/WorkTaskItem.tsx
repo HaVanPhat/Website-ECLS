@@ -1,11 +1,13 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
-import { approveWorkTask, submitWorkTask } from '../../api.ts'
+import { approveWorkTask } from '../../api.ts'
 import { useAuthStore, useIsAdmin } from '../../authStore.ts'
 import { formatDate } from '../../format.ts'
 import type { WorkTask } from '../../types.ts'
 import { workTaskStates } from '../../workTaskLabels.ts'
 import ReturnTaskForm from './ReturnTaskForm.tsx'
+import SubmitTaskForm from './SubmitTaskForm.tsx'
+import TaskFile from './TaskFile.tsx'
 
 type WorkTaskItemProps = {
   task: WorkTask
@@ -23,16 +25,16 @@ export default function WorkTaskItem({ task, onEdit }: WorkTaskItemProps) {
   const queryClient = useQueryClient()
   const isAdmin = useIsAdmin()
   const userId = useAuthStore((state) => state.session?.user.id)
-  const [isReturning, setIsReturning] = useState(false)
+  // Form đang mở: nộp báo cáo hoặc trả lại, null là không mở.
+  const [openForm, setOpenForm] = useState<'submit' | 'return' | null>(null)
 
   // Lỗi cũng tải lại danh sách, vì người khác có thể vừa đổi trạng thái.
   const reload = () => queryClient.invalidateQueries({ queryKey: ['work-tasks'] })
-  const submit = useMutation({ mutationFn: () => submitWorkTask(task.id), onSettled: reload })
   const approve = useMutation({ mutationFn: () => approveWorkTask(task.id), onSettled: reload })
 
-  function closeReturnForm() {
-    setIsReturning(false)
-    // Trả lại bị lỗi thường là do người khác đã duyệt trước, nên tải lại để thấy trạng thái mới.
+  function closeForm() {
+    setOpenForm(null)
+    // Bị lỗi thường là do người khác vừa đổi trạng thái, nên lần nào đóng form cũng tải lại.
     void reload()
   }
 
@@ -41,7 +43,6 @@ export default function WorkTaskItem({ task, onEdit }: WorkTaskItemProps) {
   const canEdit = isOpen && isAdmin
   const canReview = task.state === 'InReview' && isAdmin
   const { label, className } = workTaskStates[task.state]
-  const error = submit.error ?? approve.error
 
   return (
     <li className="rounded-lg bg-white p-4 wrap-anywhere shadow-sm">
@@ -52,28 +53,32 @@ export default function WorkTaskItem({ task, onEdit }: WorkTaskItemProps) {
       <p className="mt-1 text-sm text-gray-600">
         Hạn {formatDate(task.dueDate)}, người làm: {task.assigneeName}, người giao: {task.createdByName}
       </p>
-      {/* whitespace-pre-line giữ nguyên các chỗ xuống dòng mà quản trị viên đã gõ. */}
+      {/* whitespace-pre-line giữ nguyên các chỗ xuống dòng của những việc tạo trước khi có file. */}
+      {task.attachmentName && (
+        <TaskFile taskId={task.id} kind="attachment" label="File giao việc" name={task.attachmentName} />
+      )}
       {task.description && <p className="mt-3 whitespace-pre-line">{task.description}</p>}
+      {task.reportName && <TaskFile taskId={task.id} kind="report" label="File báo cáo" name={task.reportName} />}
       {task.returnReason && task.state !== 'Done' && (
         <p className="mt-3 rounded-md bg-red-50 px-3 py-2 text-red-800">Lý do trả lại: {task.returnReason}</p>
       )}
 
-      {error && (
+      {approve.isError && (
         <p role="alert" className="mt-3 text-red-700">
-          {error.message}
+          {approve.error.message}
         </p>
       )}
 
-      {canReview && isReturning ? (
-        <div className="mt-3">
-          <ReturnTaskForm taskId={task.id} onClose={closeReturnForm} />
-        </div>
+      {canReview && openForm === 'return' ? (
+        <ReturnTaskForm taskId={task.id} onClose={closeForm} />
+      ) : canSubmit && openForm === 'submit' ? (
+        <SubmitTaskForm task={task} onClose={closeForm} />
       ) : (
         (canSubmit || canEdit || canReview) && (
           <div className="mt-3 flex flex-wrap gap-3">
             {canSubmit && (
-              <button type="button" disabled={submit.isPending} onClick={() => submit.mutate()} className={primaryButton}>
-                {submit.isPending ? 'Đang gửi...' : 'Gửi kiểm tra'}
+              <button type="button" onClick={() => setOpenForm('submit')} className={primaryButton}>
+                Gửi kiểm tra
               </button>
             )}
             {canReview && (
@@ -89,7 +94,7 @@ export default function WorkTaskItem({ task, onEdit }: WorkTaskItemProps) {
                 <button
                   type="button"
                   disabled={approve.isPending}
-                  onClick={() => setIsReturning(true)}
+                  onClick={() => setOpenForm('return')}
                   className={secondaryButton}
                 >
                   Trả lại

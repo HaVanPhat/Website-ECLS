@@ -8,5 +8,7 @@ public enum WorkTaskResult
     // Việc không còn ở trạng thái cho phép làm thao tác này.
     WrongStatus,
     InvalidAssignee,
-    DueDateInPast
+    DueDateInPast,
+    FileTooLarge,
+    InvalidFile
 }

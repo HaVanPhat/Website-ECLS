@@ -2,7 +2,9 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useForm } from 'react-hook-form'
 import { createWorkTask, getAssignees, updateWorkTask } from '../../api.ts'
 import type { WorkTask } from '../../types.ts'
+import { validateDocument } from '../../workTaskFiles.ts'
 import FormField from '../FormField.tsx'
+import DocumentField from './DocumentField.tsx'
 
 type WorkTaskFormProps = {
   // Không có task nghĩa là đang giao việc mới.
@@ -13,9 +15,12 @@ type WorkTaskFormProps = {
 type WorkTaskFields = {
   title: string
   description: string
-  // Ô chọn của trình duyệt luôn trả về chữ, lúc gửi mới đổi sang số.
+  // Ô chọn của trình duyệt luôn trả về chữ.
   assigneeId: string
   dueDate: string
+  // Ô chọn file luôn trả về danh sách, dù chỉ chọn một file.
+  attachment: FileList | null
+  removeAttachment: boolean
 }
 
 export default function WorkTaskForm({ task, onClose }: WorkTaskFormProps) {
@@ -32,11 +37,12 @@ export default function WorkTaskForm({ task, onClose }: WorkTaskFormProps) {
       description: task?.description ?? '',
       assigneeId: task ? String(task.assigneeId) : '',
       dueDate: task?.dueDate ?? '',
+      removeAttachment: false,
     },
   })
 
   async function onSubmit(form: WorkTaskFields) {
-    const request = { ...form, assigneeId: Number(form.assigneeId) }
+    const request = { ...form, attachment: form.attachment?.[0] }
     try {
       if (task) await updateWorkTask(task.id, request)
       else await createWorkTask(request)
@@ -70,26 +76,27 @@ export default function WorkTaskForm({ task, onClose }: WorkTaskFormProps) {
           maxLength: { value: 200, message: 'Tên việc tối đa 200 ký tự.' },
         })}
       />
-      <div>
-        <label htmlFor="description" className="mb-1 block font-medium">
-          Nội dung (không bắt buộc)
-        </label>
-        <textarea
-          id="description"
-          rows={4}
-          aria-invalid={errors.description ? true : undefined}
-          aria-describedby={errors.description ? 'description-error' : undefined}
-          className={`w-full rounded-md border px-3 py-2 ${errors.description ? 'border-red-700' : 'border-gray-300'}`}
-          {...field('description', {
-            maxLength: { value: 2000, message: 'Nội dung tối đa 2000 ký tự.' },
-          })}
-        />
-        {errors.description && (
-          <p id="description-error" className="mt-1 text-sm text-red-700">
-            {errors.description.message}
-          </p>
-        )}
-      </div>
+      <DocumentField
+        label={task?.attachmentName ? 'Thay file giao việc (không bắt buộc)' : 'Nội dung (không bắt buộc)'}
+        error={errors.attachment?.message}
+        {...field('attachment', { validate: validateDocument })}
+      />
+      {task?.attachmentName && (
+        <div className="wrap-anywhere">
+          <p>Đang ghim: {task.attachmentName}</p>
+          <label className="mt-1 inline-flex items-center gap-2">
+            <input type="checkbox" {...field('removeAttachment')} />
+            Gỡ file này
+          </label>
+        </div>
+      )}
+      <FormField
+        label="Ghi chú (không bắt buộc)"
+        error={errors.description?.message}
+        {...field('description', {
+          maxLength: { value: 500, message: 'Ghi chú tối đa 500 ký tự.' },
+        })}
+      />
       <div className="grid gap-3 md:grid-cols-2">
         <div>
           <label htmlFor="assigneeId" className="mb-1 block font-medium">

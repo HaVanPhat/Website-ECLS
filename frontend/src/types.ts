@@ -334,14 +334,18 @@ export type WorkTaskState = 'Todo' | 'Overdue' | 'InReview' | 'Done'
 export type WorkTask = {
   id: number
   title: string
+  // Ghi chú ngắn. Nội dung dài nằm trong file giao việc.
   description: string | null
+  // Tên file giao việc và file báo cáo, null là chưa có file.
+  attachmentName: string | null
+  reportName: string | null
   assigneeId: number
   assigneeName: string
   createdByName: string
   // Chỉ có ngày, ví dụ "2026-12-31".
   dueDate: string
   state: WorkTaskState
-  // Lý do của lần trả lại gần nhất, null là chưa bị trả lại.
+  // Lý do của lần trả lại gần nhất. Chỉ người làm và quản trị viên nhận được, người khác thì luôn là null.
   returnReason: string | null
   createdAt: string
 }
@@ -364,9 +368,15 @@ export type Assignee = {
 export type SaveWorkTaskRequest = {
   title: string
   description: string
-  assigneeId: number
+  assigneeId: string
   dueDate: string
+  // Lúc sửa mà bỏ trống thì backend giữ file cũ.
+  attachment?: File
+  removeAttachment: boolean
 }
+
+// File của một công việc. Tên trùng với đoạn cuối của địa chỉ API.
+export type WorkTaskFileKind = 'attachment' | 'report'
 
 export type User = {
   id: number

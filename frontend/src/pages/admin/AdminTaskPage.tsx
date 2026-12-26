@@ -17,12 +17,21 @@ const stateFilter = {
   options: Object.entries(workTaskStates).map(([value, { label }]) => ({ value, label })),
 }
 
-// Quản trị viên thấy mọi việc và giao việc. Nhân viên chỉ thấy việc của mình.
+// Nhân viên không có danh sách nhân viên để lọc, nên chỉ chọn giữa việc của mình và của mọi người.
+const scopeFilter = {
+  name: 'scope',
+  label: 'Lọc theo người làm',
+  allLabel: 'Việc của tôi',
+  options: [{ value: 'all', label: 'Việc của mọi người' }],
+}
+
+// Ai cũng xem được mọi việc và file kèm theo, nhưng chỉ quản trị viên giao việc và duyệt.
 export default function AdminTaskPage() {
   const isAdmin = useIsAdmin()
   const userId = useAuthStore((state) => state.session?.user.id)
   const [searchParams] = useSearchParams()
-  const assigneeId = searchParams.get('assigneeId') ?? ''
+  const showsOwnTasks = !isAdmin && searchParams.get('scope') !== 'all'
+  const assigneeId = showsOwnTasks ? String(userId) : (searchParams.get('assigneeId') ?? '')
   const state = searchParams.get('state') ?? ''
   const page = Math.max(1, Math.floor(Number(searchParams.get('page'))) || 1)
 
@@ -30,12 +39,12 @@ export default function AdminTaskPage() {
   const [editing, setEditing] = useState<number | 'new' | null>(null)
   const closeForm = () => setEditing(null)
 
-  // Có userId để đổi tài khoản trên cùng máy thì không thấy việc của người trước.
+  // Có userId để đổi tài khoản trên cùng máy thì không thấy lý do trả lại của người trước.
   const tasksQuery = useQuery({
     queryKey: ['work-tasks', userId, assigneeId, state, page],
     queryFn: () => getWorkTasks(assigneeId, state, page),
   })
-  // Nhân viên không lọc theo người làm nên không cần danh sách này.
+  // Backend chỉ cho quản trị viên lấy danh sách này.
   const assigneesQuery = useQuery({ queryKey: ['assignees'], queryFn: getAssignees, enabled: isAdmin })
   const assigneeFilter = {
     name: 'assigneeId',
@@ -61,7 +70,7 @@ export default function AdminTaskPage() {
             </button>
           ))}
       </AdminPageHeader>
-      <AdminFilter selects={isAdmin ? [assigneeFilter, stateFilter] : [stateFilter]} />
+      <AdminFilter selects={isAdmin ? [assigneeFilter, stateFilter] : [scopeFilter, stateFilter]} />
 
       {tasksQuery.isPending && <p>Đang tải công việc...</p>}
       {tasksQuery.isError && (

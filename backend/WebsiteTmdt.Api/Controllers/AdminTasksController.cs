@@ -7,7 +7,7 @@ using WebsiteTmdt.Api.Services;
 
 namespace WebsiteTmdt.Api.Controllers;
 
-// Công việc nội bộ. Nhân viên xem việc của mình và gửi kiểm tra.
+// Công việc nội bộ. Nhân viên xem mọi việc và file kèm theo, gửi kiểm tra việc của mình.
 // Tạo, sửa, duyệt và trả lại có thêm Authorize riêng, đòi vai trò Admin.
 [Authorize(Roles = AppRoles.Staff)]
 [ApiController]
@@ -41,7 +41,7 @@ public class AdminTasksController : ControllerBase
     [Authorize(Roles = AppRoles.Admin)]
     [HttpPost]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
-    public async Task<IActionResult> Create(SaveWorkTaskRequest request)
+    public async Task<IActionResult> Create([FromForm] SaveWorkTaskRequest request)
     {
         return ToResponse(await _workTaskService.CreateAsync(request, CurrentUserId));
     }
@@ -49,17 +49,30 @@ public class AdminTasksController : ControllerBase
     [Authorize(Roles = AppRoles.Admin)]
     [HttpPut("{id:int}")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
-    public async Task<IActionResult> Update(int id, SaveWorkTaskRequest request)
+    public async Task<IActionResult> Update(int id, [FromForm] SaveWorkTaskRequest request)
     {
         return ToResponse(await _workTaskService.UpdateAsync(id, request));
     }
 
-    // Người làm báo đã làm xong và chờ duyệt.
+    // Tải file giao việc hoặc file báo cáo. Mọi nhân viên tải được, khách thì không.
+    [HttpGet("{id:int}/attachment")]
+    public async Task<IActionResult> GetAttachment(int id)
+    {
+        return ToFileResponse(await _workTaskService.OpenFileAsync(id, isReport: false));
+    }
+
+    [HttpGet("{id:int}/report")]
+    public async Task<IActionResult> GetReport(int id)
+    {
+        return ToFileResponse(await _workTaskService.OpenFileAsync(id, isReport: true));
+    }
+
+    // Người làm báo đã làm xong và chờ duyệt, có thể kèm file báo cáo.
     [HttpPost("{id:int}/submit")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
-    public async Task<IActionResult> Submit(int id)
+    public async Task<IActionResult> Submit(int id, [FromForm] SubmitWorkTaskRequest request)
     {
-        return ToResponse(await _workTaskService.SubmitAsync(id, CurrentUserId));
+        return ToResponse(await _workTaskService.SubmitAsync(id, CurrentUserId, request.Report));
     }
 
     [Authorize(Roles = AppRoles.Admin)]
@@ -78,6 +91,14 @@ public class AdminTasksController : ControllerBase
         return ToResponse(await _workTaskService.ReturnAsync(id, request.Reason));
     }
 
+    private IActionResult ToFileResponse((Stream Content, string Name)? file)
+    {
+        // Có tên file thì trình duyệt luôn tải về, không mở ngay trong trang web.
+        return file == null
+            ? Problem(detail: "Không tìm thấy file này.", statusCode: StatusCodes.Status404NotFound)
+            : File(file.Value.Content, "application/octet-stream", file.Value.Name);
+    }
+
     private IActionResult ToResponse(WorkTaskResult result)
     {
         return result switch
@@ -94,6 +115,12 @@ public class AdminTasksController : ControllerBase
                 statusCode: StatusCodes.Status400BadRequest),
             WorkTaskResult.DueDateInPast => Problem(
                 detail: "Hạn không được ở trong quá khứ.",
+                statusCode: StatusCodes.Status400BadRequest),
+            WorkTaskResult.FileTooLarge => Problem(
+                detail: $"File tối đa {TaskFileStorage.MaxMegabytes} MB.",
+                statusCode: StatusCodes.Status400BadRequest),
+            WorkTaskResult.InvalidFile => Problem(
+                detail: "Chỉ nhận file PDF, Word (.docx) hoặc Excel (.xlsx).",
                 statusCode: StatusCodes.Status400BadRequest),
             _ => throw new ArgumentOutOfRangeException(nameof(result), result, "Chưa có câu báo cho kết quả này.")
         };

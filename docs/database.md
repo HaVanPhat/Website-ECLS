@@ -1,6 +1,6 @@
 # Thiết kế database
 
-> Trạng thái: bản 10, cập nhật 26/12/2026: thêm cột `ReturnReason` và đổi các trạng thái của `WorkTasks` để quản trị viên duyệt công việc. Dựa trên `docs/use-case.md` bản 21. Đã tạo database trên máy: EF Core tạo bảng từ code bằng migration.
+> Trạng thái: bản 11, cập nhật 26/12/2026: `WorkTasks` có thêm `ReturnReason`, 4 cột cho file giao việc và file báo cáo, và các trạng thái mới để quản trị viên duyệt. Dựa trên `docs/use-case.md` bản 22. Đã tạo database trên máy: EF Core tạo bảng từ code bằng migration.
 
 ## 1. Đọc trước khi xem bảng
 
@@ -285,7 +285,11 @@ Tên là `WorkTask` thay vì `Task`, vì C# đã có sẵn lớp `Task` dùng ch
 |---|---|---|---|
 | Id | int | Không | PK |
 | Title | nvarchar(200) | Không | Tên việc |
-| Description | nvarchar(2000) | Có | **Nội dung công việc** |
+| Description | nvarchar(2000) | Có | Ghi chú ngắn. Web chỉ cho nhập tối đa 500 ký tự, nội dung dài thì để trong file |
+| AttachmentName | nvarchar(255) | Có | Tên gốc của file giao việc, dùng để hiển thị và đặt tên lúc tải về |
+| AttachmentStoredName | nvarchar(50) | Có | Tên của file đó trên ổ đĩa, do hệ thống tự đặt |
+| ReportName | nvarchar(255) | Có | Tên gốc của file báo cáo |
+| ReportStoredName | nvarchar(50) | Có | Tên của file báo cáo trên ổ đĩa |
 | AssigneeId | int | Không | FK tới `AspNetUsers`, người làm |
 | CreatedById | int | Không | FK tới `AspNetUsers`, quản trị viên giao việc |
 | DueDate | date | Không | Hạn, chỉ tính theo ngày |
@@ -295,6 +299,8 @@ Tên là `WorkTask` thay vì `Task`, vì C# đã có sẵn lớp `Task` dùng ch
 
 - **Hai khóa ngoại cùng trỏ tới một bảng**, vì người giao và người làm là hai vai khác nhau trong cùng một việc.
 - **Mỗi việc có một người làm, một người có thể có nhiều việc.** Đây là quan hệ 1-n. Việc cần nhiều người thì tách thành nhiều việc, như vậy luôn rõ ai chịu trách nhiệm.
+- **File không nằm trong database**, chỉ có tên. File nằm trong thư mục `uploads/tasks` của backend và chỉ nhân viên tải được, qua API.
+- **Mỗi file có hai tên**, vì hai người có thể nộp file trùng tên. Tên trên ổ đĩa là chuỗi ngẫu nhiên nên không ghi đè nhau.
 - **"Quá hạn" không phải một trạng thái.** Hệ thống tự tính khi hạn đã qua mà việc chưa xong.
 
 ## 6. Lịch sử hoạt động
@@ -444,6 +450,10 @@ erDiagram
         int Id PK
         nvarchar Title
         nvarchar Description
+        nvarchar AttachmentName
+        nvarchar AttachmentStoredName
+        nvarchar ReportName
+        nvarchar ReportStoredName
         int AssigneeId FK
         int CreatedById FK
         date DueDate
@@ -511,7 +521,7 @@ Khi xóa dữ liệu:
 | KH11 | Không cần bảng, dùng một file trong backend |
 | NV01, NV02 | `Orders`, `OrderItems`, `OrderStatusHistories` |
 | NV04, NV05, NV06 | `Categories`, `Products`, `ProductVariants` |
-| NV07, NV08 | `WorkTasks`, lọc theo `AssigneeId` |
+| NV07, NV08 | `WorkTasks`, mặc định lọc theo `AssigneeId` |
 | NV09 | `Conversations` loại `Direct`, `ConversationMembers`, `Messages` |
 | NV10, NV11 | `Conversations` loại `Group`, `ConversationMembers`, `Messages` |
 | NV12, QT05 | `Conversations` loại `Announcement`, `ConversationMembers`, `Messages` |

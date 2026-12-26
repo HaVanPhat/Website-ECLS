@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Query;
 using WebsiteTmdt.Api.Data;
 using WebsiteTmdt.Api.Dtos;
 using WebsiteTmdt.Api.Models;
@@ -11,11 +12,13 @@ public class WorkTaskService
 {
     private readonly AppDbContext _db;
     private readonly ActivityLogger _activityLogger;
+    private readonly TaskFileStorage _fileStorage;
 
-    public WorkTaskService(AppDbContext db, ActivityLogger activityLogger)
+    public WorkTaskService(AppDbContext db, ActivityLogger activityLogger, TaskFileStorage fileStorage)
     {
         _db = db;
         _activityLogger = activityLogger;
+        _fileStorage = fileStorage;
     }
 
     // Hạn tính theo ngày ở Việt Nam, không theo ngày của máy chủ.
@@ -23,14 +26,12 @@ public class WorkTaskService
 
     public async Task<PagedResult<WorkTaskDto>> GetListAsync(WorkTaskQuery query, int userId, bool isAdmin)
     {
-        // Nhân viên chỉ thấy việc của mình, dù có gửi AssigneeId của người khác.
-        var assigneeId = isAdmin ? query.AssigneeId : userId;
         var today = Today;
         var tasks = _db.WorkTasks.AsQueryable();
 
-        if (assigneeId != null)
+        if (query.AssigneeId != null)
         {
-            tasks = tasks.Where(t => t.AssigneeId == assigneeId);
+            tasks = tasks.Where(t => t.AssigneeId == query.AssigneeId);
         }
 
         tasks = query.State switch
@@ -56,6 +57,8 @@ public class WorkTaskService
                 Id = t.Id,
                 Title = t.Title,
                 Description = t.Description,
+                AttachmentName = t.AttachmentName,
+                ReportName = t.ReportName,
                 AssigneeId = t.AssigneeId,
                 AssigneeName = t.Assignee.FullName,
                 CreatedByName = t.CreatedBy.FullName,
@@ -64,7 +67,7 @@ public class WorkTaskService
                     : t.Status == WorkTaskStatus.InReview ? WorkTaskState.InReview
                     : t.DueDate < today ? WorkTaskState.Overdue
                     : WorkTaskState.Todo,
-                ReturnReason = t.ReturnReason,
+                ReturnReason = isAdmin || t.AssigneeId == userId ? t.ReturnReason : null,
                 CreatedAt = t.CreatedAt
             })
             .ToListAsync();
@@ -99,10 +102,18 @@ public class WorkTaskService
             return WorkTaskResult.InvalidAssignee;
         }
 
+        var (fileResult, storedName) = await SaveFileAsync(request.Attachment);
+        if (fileResult != WorkTaskResult.Success)
+        {
+            return fileResult;
+        }
+
         var task = new WorkTask
         {
             Title = request.Title.Trim(),
             Description = CleanDescription(request),
+            AttachmentName = storedName == null ? null : GetOriginalName(request.Attachment!),
+            AttachmentStoredName = storedName,
             AssigneeId = request.AssigneeId!.Value,
             CreatedById = userId,
             DueDate = request.DueDate!.Value
@@ -124,7 +135,7 @@ public class WorkTaskService
     {
         var current = await _db.WorkTasks
             .Where(t => t.Id == id)
-            .Select(t => new { t.DueDate })
+            .Select(t => new { t.DueDate, t.AttachmentStoredName })
             .SingleOrDefaultAsync();
         if (current == null)
         {
@@ -142,19 +153,36 @@ public class WorkTaskService
             return WorkTaskResult.InvalidAssignee;
         }
 
+        var (fileResult, storedName) = await SaveFileAsync(request.Attachment);
+        if (fileResult != WorkTaskResult.Success)
+        {
+            return fileResult;
+        }
+
+        var changesAttachment = storedName != null || request.RemoveAttachment;
+        var attachmentName = storedName == null ? null : GetOriginalName(request.Attachment!);
         var title = request.Title.Trim();
         var description = CleanDescription(request);
 
         await using var transaction = await _db.Database.BeginTransactionAsync();
         var updated = await _db.WorkTasks
             .Where(t => t.Id == id && t.Status == WorkTaskStatus.Todo)
-            .ExecuteUpdateAsync(set => set
-                .SetProperty(t => t.Title, title)
-                .SetProperty(t => t.Description, description)
-                .SetProperty(t => t.AssigneeId, request.AssigneeId!.Value)
-                .SetProperty(t => t.DueDate, request.DueDate!.Value));
+            .ExecuteUpdateAsync(set =>
+            {
+                set.SetProperty(t => t.Title, title)
+                    .SetProperty(t => t.Description, description)
+                    .SetProperty(t => t.AssigneeId, request.AssigneeId!.Value)
+                    .SetProperty(t => t.DueDate, request.DueDate!.Value);
+                if (changesAttachment)
+                {
+                    set.SetProperty(t => t.AttachmentName, attachmentName)
+                        .SetProperty(t => t.AttachmentStoredName, storedName);
+                }
+            });
         if (updated == 0)
         {
+            // Việc không được sửa thì file vừa lưu cũng thừa.
+            _fileStorage.Delete(storedName);
             return WorkTaskResult.WrongStatus;
         }
 
@@ -162,15 +190,73 @@ public class WorkTaskService
         await _db.SaveChangesAsync();
         await transaction.CommitAsync();
 
+        // Lưu xong mới xóa file cũ, để lỗi giữa chừng thì việc vẫn còn file.
+        if (changesAttachment)
+        {
+            _fileStorage.Delete(current.AttachmentStoredName);
+        }
+
         return WorkTaskResult.Success;
     }
 
-    // Người làm báo đã làm xong. Việc của người khác thì coi như không tìm thấy, kể cả với quản trị viên.
-    public async Task<WorkTaskResult> SubmitAsync(int id, int userId)
+    // Trả null khi không có việc này, việc không có file, hoặc file không còn trên ổ đĩa.
+    public async Task<(Stream Content, string Name)?> OpenFileAsync(int id, bool isReport)
     {
-        return await ChangeStatusAsync(
+        var file = await _db.WorkTasks
+            .Where(t => t.Id == id)
+            .Select(t => new
+            {
+                Name = isReport ? t.ReportName : t.AttachmentName,
+                StoredName = isReport ? t.ReportStoredName : t.AttachmentStoredName
+            })
+            .SingleOrDefaultAsync();
+        if (file?.StoredName == null)
+        {
+            return null;
+        }
+
+        var content = _fileStorage.OpenRead(file.StoredName);
+        return content == null ? null : (content, file.Name!);
+    }
+
+    // Người làm báo đã làm xong, có thể kèm file báo cáo.
+    // Việc của người khác thì coi như không tìm thấy, kể cả với quản trị viên.
+    public async Task<WorkTaskResult> SubmitAsync(int id, int userId, IFormFile? report)
+    {
+        var current = await _db.WorkTasks
+            .Where(t => t.Id == id && t.AssigneeId == userId)
+            .Select(t => new { t.ReportStoredName })
+            .SingleOrDefaultAsync();
+        if (current == null)
+        {
+            return WorkTaskResult.NotFound;
+        }
+
+        var (fileResult, storedName) = await SaveFileAsync(report);
+        if (fileResult != WorkTaskResult.Success)
+        {
+            return fileResult;
+        }
+
+        var reportName = storedName == null ? null : GetOriginalName(report!);
+        var result = await ChangeStatusAsync(
             _db.WorkTasks.Where(t => t.Id == id && t.AssigneeId == userId),
-            WorkTaskStatus.Todo, WorkTaskStatus.InReview, ActivityAction.TaskSubmitted);
+            WorkTaskStatus.Todo, WorkTaskStatus.InReview, ActivityAction.TaskSubmitted,
+            set =>
+            {
+                if (storedName != null)
+                {
+                    set.SetProperty(t => t.ReportName, reportName).SetProperty(t => t.ReportStoredName, storedName);
+                }
+            });
+
+        // Có file mới: gửi được thì xóa báo cáo cũ, không gửi được thì xóa chính file mới.
+        if (storedName != null)
+        {
+            _fileStorage.Delete(result == WorkTaskResult.Success ? current.ReportStoredName : storedName);
+        }
+
+        return result;
     }
 
     public async Task<WorkTaskResult> ApproveAsync(int id)
@@ -180,16 +266,19 @@ public class WorkTaskService
             WorkTaskStatus.InReview, WorkTaskStatus.Done, ActivityAction.TaskApproved);
     }
 
+    // Lý do được giữ tới lần trả lại sau, để lúc duyệt lại còn biết lần trước cần sửa gì.
     public async Task<WorkTaskResult> ReturnAsync(int id, string reason)
     {
         return await ChangeStatusAsync(
             _db.WorkTasks.Where(t => t.Id == id),
-            WorkTaskStatus.InReview, WorkTaskStatus.Todo, ActivityAction.TaskReturned, reason.Trim());
+            WorkTaskStatus.InReview, WorkTaskStatus.Todo, ActivityAction.TaskReturned,
+            set => set.SetProperty(t => t.ReturnReason, reason.Trim()));
     }
 
+    // setMore là các cột cần đổi thêm cùng lúc với trạng thái.
     private async Task<WorkTaskResult> ChangeStatusAsync(
         IQueryable<WorkTask> taskQuery, WorkTaskStatus from, WorkTaskStatus to,
-        ActivityAction action, string? returnReason = null)
+        ActivityAction action, Action<UpdateSettersBuilder<WorkTask>>? setMore = null)
     {
         var task = await taskQuery.Select(t => new { t.Id, t.Title }).SingleOrDefaultAsync();
         if (task == null)
@@ -201,10 +290,11 @@ public class WorkTaskService
         await using var transaction = await _db.Database.BeginTransactionAsync();
         var updated = await taskQuery
             .Where(t => t.Status == from)
-            .ExecuteUpdateAsync(set => set
-                .SetProperty(t => t.Status, to)
-                // Không trả lại thì giữ lý do cũ, để lúc duyệt lại còn biết lần trước cần sửa gì.
-                .SetProperty(t => t.ReturnReason, t => returnReason ?? t.ReturnReason));
+            .ExecuteUpdateAsync(set =>
+            {
+                set.SetProperty(t => t.Status, to);
+                setMore?.Invoke(set);
+            });
         if (updated == 0)
         {
             return WorkTaskResult.WrongStatus;
@@ -227,6 +317,30 @@ public class WorkTaskService
             select userRole.UserId;
 
         return _db.Users.Where(u => staffIds.Contains(u.Id) && u.LockoutEnd != AppUser.LockedForever);
+    }
+
+    // Không chọn file cũng là thành công, khi đó StoredName là null.
+    private async Task<(WorkTaskResult Result, string? StoredName)> SaveFileAsync(IFormFile? file)
+    {
+        if (file == null)
+        {
+            return (WorkTaskResult.Success, null);
+        }
+
+        if (file.Length > TaskFileStorage.MaxMegabytes * 1024 * 1024)
+        {
+            return (WorkTaskResult.FileTooLarge, null);
+        }
+
+        var storedName = await _fileStorage.SaveAsync(file);
+        return (storedName == null ? WorkTaskResult.InvalidFile : WorkTaskResult.Success, storedName);
+    }
+
+    // Bỏ phần thư mục nếu có, và cắt tên quá dài từ phía trước để giữ lại đuôi file.
+    private static string GetOriginalName(IFormFile file)
+    {
+        var name = file.FileName.Split('/', '\\')[^1];
+        return name.Length > 255 ? name[^255..] : name;
     }
 
     private static string? CleanDescription(SaveWorkTaskRequest request)
