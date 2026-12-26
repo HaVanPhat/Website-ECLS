@@ -83,6 +83,10 @@ builder.Services.AddScoped<OrderManagementService>();
 builder.Services.AddScoped<RevenueService>();
 builder.Services.AddScoped<AccountManagementService>();
 builder.Services.AddScoped<AuthService>();
+builder.Services.AddScoped<ActivityService>();
+// ActivityLogger cần biết request đang chạy là của ai, AddHttpContextAccessor cung cấp thông tin đó.
+builder.Services.AddHttpContextAccessor();
+builder.Services.AddScoped<ActivityLogger>();
 builder.Services.AddScoped<IGoogleTokenVerifier, GoogleTokenVerifier>();
 
 // Dịch vụ đổi tọa độ thành địa chỉ. AddHttpClient lo việc tạo và dùng lại kết nối.

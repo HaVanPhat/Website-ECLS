@@ -1,6 +1,6 @@
 # Thiết kế database
 
-> Trạng thái: bản 7, cập nhật 26/12/2026: ghi thêm bảng `AspNetUserLogins` dùng cho đăng nhập Google. Dựa trên `docs/use-case.md` bản 14. Đã tạo database trên máy: EF Core tạo bảng từ code bằng migration.
+> Trạng thái: bản 8, cập nhật 26/12/2026: thêm bảng `ActivityLogs` cho trang Lịch sử hoạt động. Dựa trên `docs/use-case.md` bản 19. Đã tạo database trên máy: EF Core tạo bảng từ code bằng migration.
 
 ## 1. Đọc trước khi xem bảng
 
@@ -292,7 +292,29 @@ Tên là `WorkTask` thay vì `Task`, vì C# đã có sẵn lớp `Task` dùng ch
 - **Mỗi việc có một người làm, một người có thể có nhiều việc.** Đây là quan hệ 1-n. Việc cần nhiều người thì tách thành nhiều việc, như vậy luôn rõ ai chịu trách nhiệm.
 - **"Quá hạn" không phải một trạng thái.** Hệ thống tự tính khi hạn đã qua mà việc chưa xong.
 
-## 6. Sơ đồ quan hệ
+## 6. Lịch sử hoạt động
+
+### ActivityLogs
+
+Ghi lại ai đã làm gì và lúc nào, để nhân viên và quản trị viên xem ở trang Lịch sử.
+
+| Cột | Kiểu | Null | Ghi chú |
+|---|---|---|---|
+| Id | int | Không | PK |
+| CreatedAt | datetime2 | Không | Lúc làm. Có index vì trang Lịch sử luôn lọc theo ngày |
+| UserId | int | Không | FK tới `AspNetUsers`, người làm |
+| UserRole | nvarchar(20) | Không | Vai trò **lúc làm**: `Customer`, `Staff`, `Admin`. Lưu lại vì vai trò có thể đổi |
+| Action | nvarchar(30) | Không | Hành động, ví dụ `LoggedIn`, `ProductUpdated`, `AccountLocked` |
+| TargetId | int | Có | Mã của tài khoản, sản phẩm hoặc danh mục bị tác động, tùy theo `Action` |
+| Detail | nvarchar(500) | Có | Mô tả ngắn, ví dụ "Chè xanh, 100g: tồn kho 30 → 25" |
+
+- **Đơn hàng không ghi ở đây**, vì `OrderStatusHistories` đã có ai đổi và lúc nào. Trang Lịch sử đọc cả hai bảng rồi trộn theo thời gian, nên không lưu trùng.
+- **`TargetId` không phải khóa ngoại**, vì nó trỏ tới nhiều bảng khác nhau và danh mục có thể đã bị xóa.
+- **Không ghi thông tin thừa:** không có mật khẩu, vé đăng nhập, số điện thoại, địa chỉ. Với tài khoản chỉ lưu mã, tên và email được tra ra lúc xem.
+- **Nhật ký được lưu cùng transaction với thao tác**, nên thao tác bị lỗi thì không có nhật ký.
+- Bảng này chỉ thêm dòng mới. Web không có chức năng sửa hay xóa.
+
+## 7. Sơ đồ quan hệ
 
 Ký hiệu `||--o{` nghĩa là một dòng bên trái ứng với không, một hoặc nhiều dòng bên phải. GitHub hiện sơ đồ này thành hình.
 
@@ -316,6 +338,7 @@ erDiagram
     Conversations ||--o{ ConversationMembers : "có"
     Conversations ||--o{ Messages : "chứa"
     AspNetUsers ||--o{ Messages : "gửi"
+    AspNetUsers ||--o{ ActivityLogs : "thực hiện"
 
     AspNetUsers {
         int Id PK
@@ -439,6 +462,15 @@ erDiagram
         nvarchar Content
         datetime2 SentAt
     }
+    ActivityLogs {
+        int Id PK
+        datetime2 CreatedAt
+        int UserId FK
+        nvarchar UserRole
+        nvarchar Action
+        int TargetId
+        nvarchar Detail
+    }
 ```
 
 Khi xóa dữ liệu:
@@ -449,9 +481,9 @@ Khi xóa dữ liệu:
 | Danh mục còn sản phẩm | Bị chặn |
 | Sản phẩm hoặc phân loại đã có trong đơn | Bị chặn, chỉ ẩn được |
 | Địa chỉ trong sổ | Xóa hẳn, đơn cũ không bị ảnh hưởng |
-| Tài khoản, đơn hàng | Không có chức năng xóa |
+| Tài khoản, đơn hàng, nhật ký hoạt động | Không có chức năng xóa |
 
-## 7. Đối chiếu với use case
+## 8. Đối chiếu với use case
 
 | Use case | Dữ liệu dùng tới |
 |---|---|
@@ -475,6 +507,8 @@ Khi xóa dữ liệu:
 | QT01 | Tổng `Orders.Subtotal` của các đơn có trạng thái `Completed`, lọc theo `CompletedAt` |
 | QT02 | `AspNetUsers`, `AspNetUserRoles`, cột `LockoutEnd`; thêm `ConversationMembers` cho kênh Thông báo |
 | QT03, QT04 | `WorkTasks` |
+| NV13 | `AspNetUsers`, `AspNetUserRoles` |
+| NV14 | `ActivityLogs` và `OrderStatusHistories`, kèm `AspNetUsers` để lấy tên |
 
 Những quy tắc database không tự kiểm tra được, backend phải lo:
 

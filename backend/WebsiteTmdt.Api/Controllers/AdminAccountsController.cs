@@ -6,8 +6,9 @@ using WebsiteTmdt.Api.Services;
 
 namespace WebsiteTmdt.Api.Controllers;
 
-// Quản lý tài khoản khách và nhân viên, chỉ quản trị viên dùng được.
-[Authorize(Roles = AppRoles.Admin)]
+// Tài khoản khách và nhân viên. Nhân viên chỉ xem được danh sách.
+// Mỗi API làm thay đổi tài khoản có thêm Authorize riêng, đòi vai trò Admin.
+[Authorize(Roles = AppRoles.Staff)]
 [ApiController]
 [Route("api/admin/accounts")]
 public class AdminAccountsController : ControllerBase
@@ -27,6 +28,7 @@ public class AdminAccountsController : ControllerBase
     }
 
     // Tạo tài khoản nhân viên. Khách thì tự đăng ký.
+    [Authorize(Roles = AppRoles.Admin)]
     [HttpPost]
     [ProducesResponseType<AccountDto>(StatusCodes.Status201Created)]
     public async Task<ActionResult<AccountDto>> CreateStaff(CreateStaffAccountRequest request)
@@ -43,6 +45,7 @@ public class AdminAccountsController : ControllerBase
     }
 
     // Khóa vô thời hạn, tới khi quản trị viên mở khóa.
+    [Authorize(Roles = AppRoles.Admin)]
     [HttpPost("{id:int}/lock")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     public async Task<IActionResult> Lock(int id)
@@ -50,6 +53,7 @@ public class AdminAccountsController : ControllerBase
         return ToResponse(await _accountManagementService.SetLockedAsync(id, true));
     }
 
+    [Authorize(Roles = AppRoles.Admin)]
     [HttpPost("{id:int}/unlock")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     public async Task<IActionResult> Unlock(int id)
@@ -58,6 +62,7 @@ public class AdminAccountsController : ControllerBase
     }
 
     // Đưa một tài khoản khách lên nhân viên.
+    [Authorize(Roles = AppRoles.Admin)]
     [HttpPost("{id:int}/promote")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     public async Task<IActionResult> Promote(int id, PromoteAccountRequest request)
@@ -66,6 +71,7 @@ public class AdminAccountsController : ControllerBase
     }
 
     // Gỡ quyền nhân viên, tài khoản trở lại là khách.
+    [Authorize(Roles = AppRoles.Admin)]
     [HttpPost("{id:int}/demote")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     public async Task<IActionResult> Demote(int id)

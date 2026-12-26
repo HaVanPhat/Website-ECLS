@@ -11,12 +11,22 @@ const inputClass = 'rounded-md border border-gray-300 bg-white px-3 py-2'
 
 // Nút chọn nhanh và hai ô ngày. Khoảng ngày nằm trên địa chỉ, nên tải lại trang vẫn còn.
 export default function DateRangeFilter({ from, to }: DateRangeFilterProps) {
-  const [, setSearchParams] = useSearchParams()
+  const [searchParams, setSearchParams] = useSearchParams()
+
+  // Chỉ đổi ngày, giữ nguyên các điều kiện lọc khác đang có trên địa chỉ.
+  function applyRange(newFrom: string, newTo: string) {
+    const params = new URLSearchParams(searchParams)
+    params.set('from', newFrom)
+    params.set('to', newTo)
+    // Đổi ngày thì xem lại từ trang 1.
+    params.delete('page')
+    setSearchParams(params)
+  }
 
   function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault()
     const form = new FormData(event.currentTarget)
-    setSearchParams({ from: String(form.get('from')), to: String(form.get('to')) })
+    applyRange(String(form.get('from')), String(form.get('to')))
   }
 
   return (
@@ -28,7 +38,7 @@ export default function DateRangeFilter({ from, to }: DateRangeFilterProps) {
             key={preset.label}
             type="button"
             aria-pressed={isSelected}
-            onClick={() => setSearchParams({ from: preset.from, to: preset.to })}
+            onClick={() => applyRange(preset.from, preset.to)}
             className={`cursor-pointer rounded-md border px-4 py-2 ${isSelected ? 'border-brand bg-brand text-white' : 'border-gray-300 bg-white hover:border-brand'}`}
           >
             {preset.label}

@@ -6,6 +6,8 @@ import AccountActionForm from './AccountActionForm.tsx'
 
 type AccountRowProps = {
   account: Account
+  // Nhân viên chỉ xem nên không có cột Thao tác.
+  canManage: boolean
   onDone: (message: string) => void
 }
 
@@ -15,7 +17,7 @@ function getActions(account: Account): AccountAction[] {
   return [account.status === 'Locked' ? 'unlock' : 'lock', account.role === 'Staff' ? 'demote' : 'promote']
 }
 
-export default function AccountRow({ account, onDone }: AccountRowProps) {
+export default function AccountRow({ account, canManage, onDone }: AccountRowProps) {
   // Việc đang chờ xác nhận, null là chưa bấm nút nào.
   const [confirming, setConfirming] = useState<AccountAction | null>(null)
 
@@ -40,22 +42,24 @@ export default function AccountRow({ account, onDone }: AccountRowProps) {
         <td className="px-4 py-3">
           {account.status === 'Locked' ? <span className="font-medium text-red-700">Đã khóa</span> : 'Đang hoạt động'}
         </td>
-        <td className="px-4 py-3">
-          <div className="flex items-center gap-2">
-            {getActions(account).map((action) => (
-              <button
-                key={action}
-                type="button"
-                aria-label={`${actionLabels[action]}: ${account.fullName}`}
-                aria-expanded={confirming === action}
-                onClick={() => setConfirming(action)}
-                className="cursor-pointer rounded-md border border-gray-300 px-3 py-2 hover:border-brand"
-              >
-                {actionLabels[action]}
-              </button>
-            ))}
-          </div>
-        </td>
+        {canManage && (
+          <td className="px-4 py-3">
+            <div className="flex items-center gap-2">
+              {getActions(account).map((action) => (
+                <button
+                  key={action}
+                  type="button"
+                  aria-label={`${actionLabels[action]}: ${account.fullName}`}
+                  aria-expanded={confirming === action}
+                  onClick={() => setConfirming(action)}
+                  className="cursor-pointer rounded-md border border-gray-300 px-3 py-2 hover:border-brand"
+                >
+                  {actionLabels[action]}
+                </button>
+              ))}
+            </div>
+          </td>
+        )}
       </tr>
       {confirming && (
         <tr className="bg-gray-50">

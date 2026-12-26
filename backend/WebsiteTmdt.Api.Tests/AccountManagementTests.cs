@@ -41,7 +41,9 @@ public class AccountManagementTests : IClassFixture<ApiFactory>
 
         var client = await LoginAsync(staff.Email);
         Assert.Equal(HttpStatusCode.OK, (await client.GetAsync("/api/admin/orders")).StatusCode);
-        Assert.Equal(HttpStatusCode.Forbidden, (await client.GetAsync("/api/admin/accounts")).StatusCode);
+        // Xem được danh sách tài khoản nhưng không tạo được tài khoản mới.
+        Assert.Equal(HttpStatusCode.OK, (await client.GetAsync("/api/admin/accounts")).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await SendCreateAsync(client, NewEmail())).StatusCode);
 
         var listed = await GetAccountAsync(admin, staff.Email);
         Assert.Equal(AccountRole.Staff, listed.Role);

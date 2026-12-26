@@ -4,6 +4,7 @@ import AdminOnly from './components/admin/AdminOnly.tsx'
 import Layout from './components/Layout.tsx'
 import AboutPage from './pages/AboutPage.tsx'
 import AdminAccountPage from './pages/admin/AdminAccountPage.tsx'
+import AdminActivityPage from './pages/admin/AdminActivityPage.tsx'
 import AdminCategoryPage from './pages/admin/AdminCategoryPage.tsx'
 import AdminOrderDetailPage from './pages/admin/AdminOrderDetailPage.tsx'
 import AdminOrderListPage from './pages/admin/AdminOrderListPage.tsx'
@@ -50,13 +51,12 @@ export const router = createBrowserRouter([
           { path: 'products/new', element: <AdminProductPage /> },
           { path: 'products/:id', element: <AdminProductPage /> },
           { path: 'categories', element: <AdminCategoryPage /> },
+          { path: 'accounts', element: <AdminAccountPage /> },
+          { path: 'activities', element: <AdminActivityPage /> },
           {
             // AdminOnly chặn thêm nhân viên thường.
             element: <AdminOnly />,
-            children: [
-              { path: 'revenue', element: <AdminRevenuePage /> },
-              { path: 'accounts', element: <AdminAccountPage /> },
-            ],
+            children: [{ path: 'revenue', element: <AdminRevenuePage /> }],
           },
         ],
       },

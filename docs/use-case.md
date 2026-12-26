@@ -1,6 +1,6 @@
 # Danh sách use case
 
-> Trạng thái: bản 17, cập nhật 26/12/2026: quản lý mọi tài khoản, kể cả khách (QT02), và đổi vai trò (QT06). Dùng để thiết kế database. Các quyết định ở mục 7 đều đã chốt.
+> Trạng thái: bản 19, cập nhật 26/12/2026: nhân viên cũng xem được tài khoản (NV13) và lịch sử hoạt động (NV14, trước là QT07). Dùng để thiết kế database. Các quyết định ở mục 7 đều đã chốt.
 
 **Use case** là một việc mà người dùng làm được trên hệ thống để đạt một mục đích, ví dụ "Đặt hàng". Nó mô tả người dùng làm gì, chưa nói tới code hay bảng dữ liệu.
 
@@ -52,13 +52,15 @@ Chatbot không đặt hàng và không thêm sản phẩm vào giỏ.
 | NV10 | Tạo và quản lý nhóm chat | Tạo nhóm, mời nhiều nhân viên. Người tạo được đổi tên, xóa thành viên và xóa nhóm |
 | NV11 | Chat trong nhóm | Nhắn tin, xem tin cũ trong nhóm mình tham gia, rời nhóm |
 | NV12 | Đọc thông báo | Xem kênh "Thông báo" luôn được ghim ở đầu danh sách chat |
+| NV13 | Xem danh sách tài khoản | Xem, lọc và tìm mọi tài khoản, kể cả khách. Nhân viên chỉ xem, các thao tác ở QT02 và QT06 dành cho Quản trị viên |
+| NV14 | Xem lịch sử hoạt động | Xem ai đã làm gì và lúc nào, mới nhất ở trên, tối đa 366 ngày mỗi lần. Lọc theo vai trò, người dùng, ngày và hành động. Gồm đăng ký, đăng nhập và các thay đổi về tài khoản, sản phẩm, danh mục, đơn hàng. Không sửa hay xóa được. Đơn hàng có đủ lịch sử từ đầu, các hành động khác chỉ có từ khi có chức năng này |
 
 ## 4. Quản trị viên
 
 | Mã | Use case | Mô tả |
 |---|---|---|
 | QT01 | Xem báo cáo doanh thu | Xem doanh thu và số đơn theo khoảng ngày, tối đa 366 ngày mỗi lần. Chỉ tính tiền hàng của đơn "Hoàn thành", xếp vào ngày hoàn thành theo giờ Việt Nam |
-| QT02 | Quản lý tài khoản | Xem mọi tài khoản, lọc theo vai trò và trạng thái, tìm theo email hoặc họ tên. Khóa, mở khóa khách và nhân viên. Tạo tài khoản nhân viên và đặt mật khẩu ban đầu. Khóa là vô thời hạn tới khi mở khóa, và người đang đăng nhập bị thoát ở lần thao tác kế tiếp. Không khóa được tài khoản quản trị viên |
+| QT02 | Quản lý tài khoản | Làm ngay trên danh sách ở NV13. Khóa, mở khóa khách và nhân viên. Tạo tài khoản nhân viên và đặt mật khẩu ban đầu. Khóa là vô thời hạn tới khi mở khóa, và người đang đăng nhập bị thoát ở lần thao tác kế tiếp. Không khóa được tài khoản quản trị viên |
 | QT03 | Tạo và giao công việc | Tạo, sửa việc, chọn người làm và hạn |
 | QT04 | Theo dõi công việc | Xem mọi việc, lọc theo người làm và trạng thái |
 | QT05 | Đăng thông báo | Gửi tin vào kênh "Thông báo" cho mọi nhân viên |
@@ -197,6 +199,7 @@ Có 3 loại cuộc trò chuyện, đều chỉ gửi tin nhắn văn bản:
 | H8 | Phí giao hàng tính thế nào? | Để sau. Hiện chưa thu phí, doanh thu chỉ tính tiền hàng | Đã chốt |
 | H9 | Có hiện số tin chưa đọc không? | Có | Đã chốt |
 | H10 | Có được rời nhóm, xóa thành viên không? | Thành viên được rời, người tạo được xóa thành viên | Đã chốt |
+| H11 | Ai xem được lịch sử hoạt động? | Nhân viên và Quản trị viên, và không ai sửa hay xóa được trên web. Không ghi mật khẩu, số điện thoại hay địa chỉ | Đã chốt |
 
 ## 8. Không làm trong bản thực tập
 

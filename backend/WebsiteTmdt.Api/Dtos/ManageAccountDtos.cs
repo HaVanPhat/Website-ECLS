@@ -1,15 +1,7 @@
 using System.ComponentModel.DataAnnotations;
+using WebsiteTmdt.Api.Models;
 
 namespace WebsiteTmdt.Api.Dtos;
-
-// Vai trò hiện trên trang quản lý tài khoản, mỗi tài khoản đúng một giá trị.
-// Trong database, quản trị viên có cả hai vai trò Staff và Admin, ở đây tính là Admin.
-public enum AccountRole
-{
-    Customer,
-    Staff,
-    Admin
-}
 
 public enum AccountStatus
 {

@@ -3,6 +3,7 @@ import type {
   Account,
   AccountAction,
   AccountPage,
+  ActivityPage,
   Address,
   AdminOrderDetail,
   AdminOrderPage,
@@ -262,10 +263,28 @@ export function updateProductImage(id: number, file: File): Promise<null> {
   })
 }
 
-// ----- Chỉ quản trị viên gọi được -----
+// ----- Doanh thu, lịch sử, tài khoản -----
 
+// Chỉ quản trị viên gọi được.
 export function getRevenue(from: string, to: string): Promise<RevenueReport> {
   return getJson(`/api/admin/revenue?${new URLSearchParams({ from, to })}`)
+}
+
+type ActivityFilter = {
+  from: string
+  to: string
+  role: string
+  action: string
+  search: string
+}
+
+export function getActivities(filter: ActivityFilter, page: number): Promise<ActivityPage> {
+  const params = new URLSearchParams({ from: filter.from, to: filter.to, page: String(page) })
+  if (filter.role) params.set('role', filter.role)
+  if (filter.action) params.set('action', filter.action)
+  if (filter.search) params.set('search', filter.search)
+
+  return getJson(`/api/admin/activities?${params}`)
 }
 
 export function getAccounts(role: string, status: string, search: string, page: number): Promise<AccountPage> {
@@ -277,6 +296,7 @@ export function getAccounts(role: string, status: string, search: string, page: 
   return getJson(`/api/admin/accounts?${params}`)
 }
 
+// Các lời gọi làm thay đổi tài khoản chỉ dành cho quản trị viên.
 export function createStaff(request: CreateStaffRequest): Promise<Account> {
   return postJson('/api/admin/accounts', request)
 }

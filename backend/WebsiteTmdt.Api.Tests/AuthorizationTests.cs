@@ -32,14 +32,15 @@ public class AuthorizationTests : IClassFixture<ApiFactory>
         { "GET", "/api/admin/orders" },
         { "GET", "/api/admin/orders/1" },
         { "PUT", "/api/admin/orders/1/status" },
-        { "POST", "/api/admin/orders/1/cancel" }
+        { "POST", "/api/admin/orders/1/cancel" },
+        { "GET", "/api/admin/accounts" },
+        { "GET", "/api/admin/activities?from=2026-12-01&to=2026-12-31" }
     };
 
     // Nhân viên thường cũng không được gọi.
     public static TheoryData<string, string> AdminEndpoints => new()
     {
         { "GET", "/api/admin/revenue?from=2026-12-01&to=2026-12-31" },
-        { "GET", "/api/admin/accounts" },
         { "POST", "/api/admin/accounts" },
         { "POST", "/api/admin/accounts/1/lock" },
         { "POST", "/api/admin/accounts/1/unlock" },
@@ -117,9 +118,12 @@ public class AuthorizationTests : IClassFixture<ApiFactory>
         Assert.Equal(HttpStatusCode.OK, await SendAsync(customer, "GET", "/api/addresses"));
         Assert.Equal(HttpStatusCode.OK, await SendAsync(staff, "GET", "/api/admin/orders"));
         Assert.Equal(HttpStatusCode.OK, await SendAsync(staff, "GET", "/api/admin/products"));
+        Assert.Equal(HttpStatusCode.OK, await SendAsync(staff, "GET", "/api/admin/accounts"));
+        Assert.Equal(HttpStatusCode.OK, await SendAsync(staff, "GET", "/api/admin/activities?from=2026-12-01&to=2026-12-31"));
         Assert.Equal(HttpStatusCode.OK, await SendAsync(admin, "GET", "/api/admin/orders"));
         Assert.Equal(HttpStatusCode.OK, await SendAsync(admin, "GET", "/api/admin/accounts"));
         Assert.Equal(HttpStatusCode.OK, await SendAsync(admin, "GET", "/api/admin/revenue?from=2026-12-01&to=2026-12-31"));
+        Assert.Equal(HttpStatusCode.OK, await SendAsync(admin, "GET", "/api/admin/activities?from=2026-12-01&to=2026-12-31"));
     }
 
     // Vé có ba phần cách nhau bằng dấu chấm, phần cuối là chữ ký.
