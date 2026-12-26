@@ -1,8 +1,10 @@
+import { useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { Link, Navigate, useLocation } from 'react-router'
 import { ApiError, login, register } from '../api.ts'
 import { useAuthStore } from '../authStore.ts'
 import FormField from '../components/FormField.tsx'
+import SaveAccountPrompt from '../components/SaveAccountPrompt.tsx'
 
 type RegisterForm = {
   fullName: string
@@ -14,12 +16,17 @@ export default function RegisterPage() {
   const location = useLocation()
   const session = useAuthStore((state) => state.session)
   const saveSession = useAuthStore((state) => state.login)
+  // Tài khoản vừa tạo xong, đang chờ khách chọn có lưu trên máy này không.
+  const [newAccount, setNewAccount] = useState<{ email: string; password: string } | null>(null)
   const {
     register: field,
     handleSubmit,
     setError,
     formState: { errors, isSubmitting },
   } = useForm<RegisterForm>()
+
+  // Phải xét trước, vì lúc này đã đăng nhập rồi.
+  if (newAccount) return <SaveAccountPrompt {...newAccount} onDone={() => setNewAccount(null)} />
 
   // Đăng ký xong, hoặc đã đăng nhập từ trước, thì về trang đang xem dở.
   if (session) return <Navigate to={location.state?.from ?? '/'} replace />
@@ -36,7 +43,9 @@ export default function RegisterPage() {
 
     // API đăng ký không trả vé, nên đăng nhập luôn bằng thông tin vừa nhập.
     try {
-      saveSession(await login(form.email, form.password))
+      const newSession = await login(form.email, form.password)
+      setNewAccount({ email: form.email, password: form.password })
+      saveSession(newSession)
     } catch {
       setError('root', { message: 'Đã tạo tài khoản nhưng chưa đăng nhập được. Vui lòng sang trang Đăng nhập.' })
     }

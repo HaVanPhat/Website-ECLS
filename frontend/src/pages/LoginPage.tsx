@@ -4,10 +4,12 @@ import { login } from '../api.ts'
 import { useAuthStore } from '../authStore.ts'
 import FormField from '../components/FormField.tsx'
 import GoogleLogin from '../components/GoogleLogin.tsx'
+import { askBrowserToSavePassword, forgetEmail, getRememberedEmail, rememberEmail } from '../savedAccount.ts'
 
 type LoginForm = {
   email: string
   password: string
+  remember: boolean
 }
 
 export default function LoginPage() {
@@ -19,14 +21,24 @@ export default function LoginPage() {
     handleSubmit,
     setError,
     formState: { errors, isSubmitting },
-  } = useForm<LoginForm>()
+  } = useForm<LoginForm>({
+    // Lần trước có tích "Nhớ tài khoản" thì điền sẵn email và tích sẵn ô này.
+    defaultValues: { email: getRememberedEmail(), remember: getRememberedEmail() !== '' },
+  })
 
   // Đăng nhập xong, hoặc đã đăng nhập từ trước, thì về trang đang xem dở.
   if (session) return <Navigate to={location.state?.from ?? '/'} replace />
 
   async function onSubmit(form: LoginForm) {
     try {
-      saveSession(await login(form.email, form.password))
+      const newSession = await login(form.email, form.password)
+      if (form.remember) {
+        rememberEmail(form.email)
+        askBrowserToSavePassword(form.email, form.password)
+      } else {
+        forgetEmail()
+      }
+      saveSession(newSession)
     } catch (error) {
       // "root" là lỗi chung của cả form, không thuộc riêng ô nào.
       setError('root', { message: (error as Error).message })
@@ -55,6 +67,11 @@ export default function LoginPage() {
           error={errors.password?.message}
           {...field('password', { required: 'Vui lòng nhập mật khẩu.' })}
         />
+
+        <label className="flex w-fit cursor-pointer items-center gap-2">
+          <input type="checkbox" className="size-5" {...field('remember')} />
+          Nhớ tài khoản
+        </label>
 
         {errors.root && (
           <p role="alert" className="text-red-700">
