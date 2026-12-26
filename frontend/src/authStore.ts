@@ -26,3 +26,8 @@ export const useAuthStore = create<AuthState>()(
 export function useIsStaff() {
   return useAuthStore((state) => state.session?.user.roles.includes('Staff') ?? false)
 }
+
+// Quản trị viên có thêm trang doanh thu và nhân viên.
+export function useIsAdmin() {
+  return useAuthStore((state) => state.session?.user.roles.includes('Admin') ?? false)
+}

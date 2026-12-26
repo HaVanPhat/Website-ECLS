@@ -35,6 +35,16 @@ public class AuthorizationTests : IClassFixture<ApiFactory>
         { "POST", "/api/admin/orders/1/cancel" }
     };
 
+    // Nhân viên thường cũng không được gọi.
+    public static TheoryData<string, string> AdminEndpoints => new()
+    {
+        { "GET", "/api/admin/revenue?from=2026-12-01&to=2026-12-31" },
+        { "GET", "/api/admin/staff" },
+        { "POST", "/api/admin/staff" },
+        { "POST", "/api/admin/staff/1/lock" },
+        { "POST", "/api/admin/staff/1/unlock" }
+    };
+
     public static TheoryData<string, string> CustomerEndpoints => new()
     {
         { "GET", "/api/orders" },
@@ -60,6 +70,7 @@ public class AuthorizationTests : IClassFixture<ApiFactory>
 
     [Theory]
     [MemberData(nameof(StaffEndpoints))]
+    [MemberData(nameof(AdminEndpoints))]
     [MemberData(nameof(CustomerEndpoints))]
     public async Task ProtectedEndpoint_WithoutLogin_Returns401(string method, string url)
     {
@@ -72,6 +83,16 @@ public class AuthorizationTests : IClassFixture<ApiFactory>
     {
         var client = await _factory.CreateClientWithRolesAsync(AppRoles.Customer);
         Assert.Equal(HttpStatusCode.Forbidden, await SendAsync(client, method, url));
+    }
+
+    [Theory]
+    [MemberData(nameof(AdminEndpoints))]
+    public async Task AdminEndpoint_AsStaffOrCustomer_Returns403(string method, string url)
+    {
+        var staff = await _factory.CreateClientWithRolesAsync(AppRoles.Staff);
+        var customer = await _factory.CreateClientWithRolesAsync(AppRoles.Customer);
+        Assert.Equal(HttpStatusCode.Forbidden, await SendAsync(staff, method, url));
+        Assert.Equal(HttpStatusCode.Forbidden, await SendAsync(customer, method, url));
     }
 
     [Theory]
@@ -95,6 +116,8 @@ public class AuthorizationTests : IClassFixture<ApiFactory>
         Assert.Equal(HttpStatusCode.OK, await SendAsync(staff, "GET", "/api/admin/orders"));
         Assert.Equal(HttpStatusCode.OK, await SendAsync(staff, "GET", "/api/admin/products"));
         Assert.Equal(HttpStatusCode.OK, await SendAsync(admin, "GET", "/api/admin/orders"));
+        Assert.Equal(HttpStatusCode.OK, await SendAsync(admin, "GET", "/api/admin/staff"));
+        Assert.Equal(HttpStatusCode.OK, await SendAsync(admin, "GET", "/api/admin/revenue?from=2026-12-01&to=2026-12-31"));
     }
 
     // Vé có ba phần cách nhau bằng dấu chấm, phần cuối là chữ ký.

@@ -1,3 +1,4 @@
+using System.Security.Claims;
 using System.Text.Json.Serialization;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Identity;
@@ -54,6 +55,19 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
             NameClaimType = "sub",
             RoleClaimType = "role"
         };
+        // Vé đúng rồi vẫn phải xem tài khoản có đang bị khóa không. Bị khóa thì API trả 401 như chưa đăng nhập.
+        options.Events = new JwtBearerEvents
+        {
+            OnTokenValidated = async context =>
+            {
+                var authService = context.HttpContext.RequestServices.GetRequiredService<AuthService>();
+                var userId = int.Parse(context.Principal!.FindFirstValue("sub")!);
+                if (!await authService.CanUseTokenAsync(userId))
+                {
+                    context.Fail("Tài khoản đã bị khóa hoặc không còn tồn tại.");
+                }
+            }
+        };
     });
 
 // Scoped: mỗi request có một bản service riêng, cùng vòng đời với DbContext mà nó dùng.
@@ -65,6 +79,8 @@ builder.Services.AddSingleton<ProductImageStorage>();
 builder.Services.AddScoped<AddressService>();
 builder.Services.AddScoped<OrderService>();
 builder.Services.AddScoped<OrderManagementService>();
+builder.Services.AddScoped<RevenueService>();
+builder.Services.AddScoped<StaffAccountService>();
 builder.Services.AddScoped<AuthService>();
 builder.Services.AddScoped<IGoogleTokenVerifier, GoogleTokenVerifier>();
 

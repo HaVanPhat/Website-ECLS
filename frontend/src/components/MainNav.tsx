@@ -1,5 +1,5 @@
 import { NavLink, useLocation } from 'react-router'
-import { useIsStaff } from '../authStore.ts'
+import { useIsAdmin, useIsStaff } from '../authStore.ts'
 
 const shopMenu = [
   { to: '/', label: 'Sản phẩm' },
@@ -12,12 +12,20 @@ const adminMenu = [
   { to: '/admin/categories', label: 'Danh mục' },
 ]
 
+// Hai mục này chỉ quản trị viên thấy.
+const adminOnlyMenu = [
+  { to: '/admin/revenue', label: 'Doanh thu' },
+  { to: '/admin/staff', label: 'Nhân viên' },
+]
+
 // Thanh menu xanh dưới header. Nhân viên đang ở trang quản trị thì thấy menu quản trị.
 export default function MainNav() {
   const { pathname } = useLocation()
   const isStaff = useIsStaff()
+  const isAdmin = useIsAdmin()
   const isAdminPage = isStaff && pathname.startsWith('/admin')
-  const menu = isAdminPage ? adminMenu : shopMenu
+  const staffMenu = isAdmin ? [...adminMenu, ...adminOnlyMenu] : adminMenu
+  const menu = isAdminPage ? staffMenu : shopMenu
 
   return (
     <nav aria-label={isAdminPage ? 'Menu quản trị' : 'Menu chính'} className="bg-brand text-white">

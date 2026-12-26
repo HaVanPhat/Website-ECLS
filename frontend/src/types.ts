@@ -222,6 +222,35 @@ export type SaveVariantRequest = {
   stockQuantity: number
 }
 
+export type DailyRevenue = {
+  // Chỉ có ngày, dạng "2026-12-26".
+  date: string
+  revenue: number
+  orderCount: number
+}
+
+export type RevenueReport = {
+  totalRevenue: number
+  orderCount: number
+  // Đủ mọi ngày trong khoảng đã chọn, ngày không có đơn thì bằng 0.
+  days: DailyRevenue[]
+}
+
+export type StaffAccount = {
+  id: number
+  fullName: string
+  email: string
+  isAdmin: boolean
+  isLocked: boolean
+  createdAt: string
+}
+
+export type CreateStaffRequest = {
+  fullName: string
+  email: string
+  password: string
+}
+
 export type User = {
   id: number
   fullName: string

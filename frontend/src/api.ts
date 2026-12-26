@@ -7,6 +7,7 @@ import type {
   AdminProductPage,
   Category,
   CreateOrderRequest,
+  CreateStaffRequest,
   GoogleSettings,
   LoginResponse,
   MapLocation,
@@ -15,9 +16,11 @@ import type {
   OrderStatus,
   ProductDetail,
   ProductPage,
+  RevenueReport,
   SaveAddressRequest,
   SaveProductRequest,
   SaveVariantRequest,
+  StaffAccount,
   User,
 } from './types.ts'
 
@@ -255,4 +258,23 @@ export function updateProductImage(id: number, file: File): Promise<null> {
     method: 'PUT',
     body,
   })
+}
+
+// ----- Chỉ quản trị viên gọi được -----
+
+export function getRevenue(from: string, to: string): Promise<RevenueReport> {
+  return getJson(`/api/admin/revenue?${new URLSearchParams({ from, to })}`)
+}
+
+export function getStaff(): Promise<StaffAccount[]> {
+  return getJson('/api/admin/staff')
+}
+
+export function createStaff(request: CreateStaffRequest): Promise<StaffAccount> {
+  return postJson('/api/admin/staff', request)
+}
+
+export function setStaffLocked(id: number, isLocked: boolean): Promise<null> {
+  const action = isLocked ? 'lock' : 'unlock'
+  return sendRequest(`/api/admin/staff/${id}/${action}`, 'Không đổi được trạng thái tài khoản.', { method: 'POST' })
 }

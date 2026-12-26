@@ -1,5 +1,6 @@
 using System.Text;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.JsonWebTokens;
 using Microsoft.IdentityModel.Tokens;
 using WebsiteTmdt.Api.Data;
@@ -191,6 +192,13 @@ public class AuthService
             ExpiresAt = expiresAt,
             User = new UserDto { Id = user.Id, FullName = user.FullName, Email = user.Email!, Roles = roles }
         };
+    }
+
+    // Vé có hạn 8 giờ, nên phải xem lại database để người vừa bị khóa không dùng tiếp vé cũ được.
+    // Khóa tạm 5 phút không tính: người lạ cố ý gõ sai mật khẩu không làm chủ tài khoản bị thoát ra.
+    public Task<bool> CanUseTokenAsync(int userId)
+    {
+        return _db.Users.AnyAsync(u => u.Id == userId && u.LockoutEnd != AppUser.LockedForever);
     }
 
     // Khóa bí mật dùng cho cả lúc ký vé và lúc kiểm tra vé, nên đọc ở một chỗ.

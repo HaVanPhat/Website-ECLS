@@ -26,3 +26,8 @@ export function formatDateTime(value: string) {
     year: 'numeric',
   })
 }
+
+// "2026-12-26" thành "26/12/2026". Tách chữ chứ không dùng Date, để không bị lệch ngày do múi giờ.
+export function formatDate(value: string) {
+  return value.split('-').reverse().join('/')
+}

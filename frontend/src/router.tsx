@@ -1,5 +1,6 @@
 import { createBrowserRouter, Navigate } from 'react-router'
 import AdminLayout from './components/admin/AdminLayout.tsx'
+import AdminOnly from './components/admin/AdminOnly.tsx'
 import Layout from './components/Layout.tsx'
 import AboutPage from './pages/AboutPage.tsx'
 import AdminCategoryPage from './pages/admin/AdminCategoryPage.tsx'
@@ -7,6 +8,8 @@ import AdminOrderDetailPage from './pages/admin/AdminOrderDetailPage.tsx'
 import AdminOrderListPage from './pages/admin/AdminOrderListPage.tsx'
 import AdminProductListPage from './pages/admin/AdminProductListPage.tsx'
 import AdminProductPage from './pages/admin/AdminProductPage.tsx'
+import AdminRevenuePage from './pages/admin/AdminRevenuePage.tsx'
+import AdminStaffPage from './pages/admin/AdminStaffPage.tsx'
 import AddressListPage from './pages/AddressListPage.tsx'
 import CartPage from './pages/CartPage.tsx'
 import CheckoutPage from './pages/CheckoutPage.tsx'
@@ -47,6 +50,14 @@ export const router = createBrowserRouter([
           { path: 'products/new', element: <AdminProductPage /> },
           { path: 'products/:id', element: <AdminProductPage /> },
           { path: 'categories', element: <AdminCategoryPage /> },
+          {
+            // AdminOnly chặn thêm nhân viên thường.
+            element: <AdminOnly />,
+            children: [
+              { path: 'revenue', element: <AdminRevenuePage /> },
+              { path: 'staff', element: <AdminStaffPage /> },
+            ],
+          },
         ],
       },
       { path: '*', element: <NotFoundPage /> },

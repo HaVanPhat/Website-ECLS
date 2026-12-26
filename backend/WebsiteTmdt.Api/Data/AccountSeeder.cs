@@ -1,5 +1,4 @@
 using Microsoft.AspNetCore.Identity;
-using Microsoft.EntityFrameworkCore;
 using WebsiteTmdt.Api.Models;
 using WebsiteTmdt.Api.Services;
 
@@ -52,19 +51,6 @@ public static class AccountSeeder
         // Có cả Staff để tự động làm được mọi việc của nhân viên.
         (await userManager.AddToRolesAsync(admin, [AppRoles.Staff, AppRoles.Admin])).ThrowIfFailed();
 
-        // Nhân viên nào cũng ở trong kênh Thông báo, tin cũ không tính là chưa đọc.
-        var channelId = await db.Conversations
-            .Where(c => c.Type == ConversationType.Announcement)
-            .Select(c => c.Id)
-            .SingleAsync();
-        db.ConversationMembers.Add(new ConversationMember
-        {
-            ConversationId = channelId,
-            UserId = admin.Id,
-            LastReadMessageId = await db.Messages
-                .Where(m => m.ConversationId == channelId)
-                .MaxAsync(m => (int?)m.Id)
-        });
-        await db.SaveChangesAsync();
+        await AnnouncementChannel.AddMemberAsync(db, admin.Id);
     }
 }

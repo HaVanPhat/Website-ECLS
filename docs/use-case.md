@@ -1,6 +1,6 @@
 # Danh sách use case
 
-> Trạng thái: bản 14, cập nhật 26/12/2026: mỗi tài khoản một giỏ hàng (KH06), thêm trang cá nhân (KH15), nhớ tài khoản (KH04, KH05). Dùng để thiết kế database. Các quyết định ở mục 7 đều đã chốt.
+> Trạng thái: bản 15, cập nhật 26/12/2026: nói rõ báo cáo doanh thu (QT01) và khóa tài khoản nhân viên (QT02). Dùng để thiết kế database. Các quyết định ở mục 7 đều đã chốt.
 
 **Use case** là một việc mà người dùng làm được trên hệ thống để đạt một mục đích, ví dụ "Đặt hàng". Nó mô tả người dùng làm gì, chưa nói tới code hay bảng dữ liệu.
 
@@ -57,8 +57,8 @@ Chatbot không đặt hàng và không thêm sản phẩm vào giỏ.
 
 | Mã | Use case | Mô tả |
 |---|---|---|
-| QT01 | Xem báo cáo doanh thu | Xem doanh thu và số đơn theo khoảng ngày, chỉ tính tiền hàng của đơn "Hoàn thành" |
-| QT02 | Quản lý tài khoản nhân viên | Tạo, khóa, mở khóa tài khoản |
+| QT01 | Xem báo cáo doanh thu | Xem doanh thu và số đơn theo khoảng ngày, tối đa 366 ngày mỗi lần. Chỉ tính tiền hàng của đơn "Hoàn thành", xếp vào ngày hoàn thành theo giờ Việt Nam |
+| QT02 | Quản lý tài khoản nhân viên | Xem danh sách, tạo, khóa, mở khóa tài khoản. Quản trị viên đặt mật khẩu ban đầu. Khóa là vô thời hạn tới khi mở khóa, và người đang đăng nhập bị thoát ở lần thao tác kế tiếp. Không khóa được tài khoản quản trị viên |
 | QT03 | Tạo và giao công việc | Tạo, sửa việc, chọn người làm và hạn |
 | QT04 | Theo dõi công việc | Xem mọi việc, lọc theo người làm và trạng thái |
 | QT05 | Đăng thông báo | Gửi tin vào kênh "Thông báo" cho mọi nhân viên |
