@@ -14,6 +14,17 @@ public class AppUser : IdentityUser<int>
     [MaxLength(100)]
     public required string FullName { get; set; }
 
+    // Chỉ lưu đường dẫn, file ảnh không nằm trong database. null là chưa có ảnh đại diện.
+    [MaxLength(500)]
+    public string? AvatarUrl { get; set; }
+
+    // Vài dòng tự giới thiệu, hiện ở trang cá nhân.
+    [MaxLength(300)]
+    public string? Bio { get; set; }
+
+    // Chủ tài khoản tự bật trong Cài đặt. Mặc định tắt, nên không ai bị lộ đơn mua mà không biết.
+    public bool ShowPurchases { get; set; }
+
     // Lưu giờ UTC để không phụ thuộc múi giờ của máy chủ.
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 }

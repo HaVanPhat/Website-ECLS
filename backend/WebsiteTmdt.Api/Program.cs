@@ -55,7 +55,7 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
             NameClaimType = "sub",
             RoleClaimType = "role"
         };
-        // Vé đúng rồi vẫn phải xem tài khoản có bị khóa hay bị đổi vai trò không. Nếu có thì API trả 401 như chưa đăng nhập.
+        // Vé đúng rồi vẫn phải xem tài khoản có bị khóa, bị đổi vai trò hay đã đổi mật khẩu không. Nếu có thì API trả 401 như chưa đăng nhập.
         options.Events = new JwtBearerEvents
         {
             OnTokenValidated = async context =>
@@ -63,9 +63,10 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
                 var authService = context.HttpContext.RequestServices.GetRequiredService<AuthService>();
                 var userId = int.Parse(context.Principal!.FindFirstValue("sub")!);
                 var tokenRoles = context.Principal!.FindAll("role").Select(c => c.Value);
-                if (!await authService.CanUseTokenAsync(userId, tokenRoles))
+                var tokenStamp = context.Principal!.FindFirstValue(AuthService.StampClaim);
+                if (!await authService.CanUseTokenAsync(userId, tokenStamp, tokenRoles))
                 {
-                    context.Fail("Tài khoản đã bị khóa, bị đổi vai trò hoặc không còn tồn tại.");
+                    context.Fail("Tài khoản đã bị khóa, bị đổi vai trò, đã đổi mật khẩu hoặc không còn tồn tại.");
                 }
             }
         };
@@ -75,14 +76,16 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
 builder.Services.AddScoped<CategoryService>();
 builder.Services.AddScoped<ProductService>();
 builder.Services.AddScoped<ProductManagementService>();
-// Singleton: dùng chung một bản, vì class này chỉ giữ tên thư mục chứa ảnh.
+// Singleton: dùng chung một bản, vì hai class này chỉ giữ tên thư mục chứa ảnh.
 builder.Services.AddSingleton<ProductImageStorage>();
+builder.Services.AddSingleton<AvatarStorage>();
 builder.Services.AddScoped<AddressService>();
 builder.Services.AddScoped<OrderService>();
 builder.Services.AddScoped<OrderManagementService>();
 builder.Services.AddScoped<RevenueService>();
 builder.Services.AddScoped<AccountManagementService>();
 builder.Services.AddScoped<AuthService>();
+builder.Services.AddScoped<ProfileService>();
 builder.Services.AddScoped<ActivityService>();
 // ActivityLogger cần biết request đang chạy là của ai, AddHttpContextAccessor cung cấp thông tin đó.
 builder.Services.AddHttpContextAccessor();
@@ -152,6 +155,12 @@ app.UseStaticFiles(new StaticFileOptions
 {
     RequestPath = ProductImageStorage.BaseUrl,
     FileProvider = app.Services.GetRequiredService<ProductImageStorage>().FileProvider
+});
+// Ảnh đại diện cũng vậy, nằm ở /uploads/avatars/...
+app.UseStaticFiles(new StaticFileOptions
+{
+    RequestPath = AvatarStorage.BaseUrl,
+    FileProvider = app.Services.GetRequiredService<AvatarStorage>().FileProvider
 });
 
 // Phải theo thứ tự này: biết là ai trước, rồi mới xét được quyền.

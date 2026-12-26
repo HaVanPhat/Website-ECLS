@@ -34,6 +34,7 @@ public class AuthorizationTests : IClassFixture<ApiFactory>
         { "PUT", "/api/admin/orders/1/status" },
         { "POST", "/api/admin/orders/1/cancel" },
         { "GET", "/api/admin/accounts" },
+        { "GET", "/api/admin/accounts/1" },
         { "GET", "/api/admin/activities?from=2026-12-01&to=2026-12-31" }
     };
 
@@ -63,6 +64,17 @@ public class AuthorizationTests : IClassFixture<ApiFactory>
         { "GET", "/api/geocoding/search?address=Thai-Nguyen" }
     };
 
+    // Vai trò nào cũng gọi được, miễn là đã đăng nhập.
+    public static TheoryData<string, string> SignedInEndpoints => new()
+    {
+        { "GET", "/api/profile" },
+        { "GET", "/api/users/1" },
+        { "PUT", "/api/profile" },
+        { "PUT", "/api/profile/avatar" },
+        { "DELETE", "/api/profile/avatar" },
+        { "PUT", "/api/profile/password" }
+    };
+
     [Theory]
     [InlineData("/api/categories")]
     [InlineData("/api/products")]
@@ -75,6 +87,7 @@ public class AuthorizationTests : IClassFixture<ApiFactory>
     [MemberData(nameof(StaffEndpoints))]
     [MemberData(nameof(AdminEndpoints))]
     [MemberData(nameof(CustomerEndpoints))]
+    [MemberData(nameof(SignedInEndpoints))]
     public async Task ProtectedEndpoint_WithoutLogin_Returns401(string method, string url)
     {
         Assert.Equal(HttpStatusCode.Unauthorized, await SendAsync(_factory.CreateClient(), method, url));
@@ -114,6 +127,9 @@ public class AuthorizationTests : IClassFixture<ApiFactory>
         var staff = await _factory.CreateClientWithRolesAsync(AppRoles.Staff);
         var admin = await _factory.CreateClientWithRolesAsync(AppRoles.Staff, AppRoles.Admin);
 
+        Assert.Equal(HttpStatusCode.OK, await SendAsync(customer, "GET", "/api/profile"));
+        Assert.Equal(HttpStatusCode.OK, await SendAsync(staff, "GET", "/api/profile"));
+        Assert.Equal(HttpStatusCode.OK, await SendAsync(admin, "GET", "/api/profile"));
         Assert.Equal(HttpStatusCode.OK, await SendAsync(customer, "GET", "/api/orders"));
         Assert.Equal(HttpStatusCode.OK, await SendAsync(customer, "GET", "/api/addresses"));
         Assert.Equal(HttpStatusCode.OK, await SendAsync(staff, "GET", "/api/admin/orders"));

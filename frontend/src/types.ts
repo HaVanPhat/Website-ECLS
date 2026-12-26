@@ -249,6 +249,12 @@ export type Account = {
   createdAt: string
 }
 
+// Trang cá nhân của một tài khoản, xem từ trang quản trị.
+export type AccountDetail = Account & {
+  avatarUrl: string | null
+  bio: string | null
+}
+
 export type AccountPage = {
   items: Account[]
   page: number
@@ -275,6 +281,10 @@ export type ActivityAction =
   | 'AccountUnlocked'
   | 'AccountPromoted'
   | 'AccountDemoted'
+  | 'ProfileUpdated'
+  | 'AvatarChanged'
+  | 'PasswordChanged'
+  | 'PasswordSet'
   | 'ProductCreated'
   | 'ProductUpdated'
   | 'ProductHidden'
@@ -324,6 +334,42 @@ export type LoginResponse = {
   token: string
   expiresAt: string
   user: User
+}
+
+export type Profile = {
+  fullName: string
+  email: string
+  avatarUrl: string | null
+  bio: string | null
+  createdAt: string
+  // true là khách khác xem được sản phẩm mình đã mua.
+  showPurchases: boolean
+  // false là tài khoản tạo bằng Google và chưa đặt mật khẩu.
+  hasPassword: boolean
+}
+
+// Những gì người khác được thấy ở trang cá nhân của một khách. Ngày có dạng "2026-12-26".
+export type PublicProfile = {
+  id: number
+  fullName: string
+  avatarUrl: string | null
+  bio: string | null
+  joinedOn: string
+  // null là chủ trang không cho xem.
+  purchases: PurchasedProduct[] | null
+}
+
+export type PurchasedProduct = {
+  productId: number
+  name: string
+  imageUrl: string | null
+  purchasedOn: string
+}
+
+export type SaveProfileRequest = {
+  fullName: string
+  bio: string
+  showPurchases: boolean
 }
 
 export type GoogleSettings = {

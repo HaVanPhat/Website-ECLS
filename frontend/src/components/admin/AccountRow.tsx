@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import { actionLabels, roleLabels } from '../../accountLabels.ts'
+import { Link } from 'react-router'
+import { actionLabels, getAccountActions, roleLabels } from '../../accountLabels.ts'
 import { formatDateTime } from '../../format.ts'
 import type { Account, AccountAction } from '../../types.ts'
 import AccountActionForm from './AccountActionForm.tsx'
@@ -9,12 +10,6 @@ type AccountRowProps = {
   // Nhân viên chỉ xem nên không có cột Thao tác.
   canManage: boolean
   onDone: (message: string) => void
-}
-
-// Những nút hiện ở mỗi dòng. Không đổi được quản trị viên, nên không có nút nào; backend cũng từ chối.
-function getActions(account: Account): AccountAction[] {
-  if (account.role === 'Admin') return []
-  return [account.status === 'Locked' ? 'unlock' : 'lock', account.role === 'Staff' ? 'demote' : 'promote']
 }
 
 export default function AccountRow({ account, canManage, onDone }: AccountRowProps) {
@@ -31,7 +26,9 @@ export default function AccountRow({ account, canManage, onDone }: AccountRowPro
       <tr>
         <td className="px-4 py-3">
           <p className="max-w-60 truncate font-semibold" title={account.fullName}>
-            {account.fullName}
+            <Link to={`/admin/accounts/${account.id}`} className="text-brand-dark underline">
+              {account.fullName}
+            </Link>
           </p>
           <p className="max-w-60 truncate text-sm text-gray-600" title={account.email}>
             {account.email}
@@ -45,7 +42,7 @@ export default function AccountRow({ account, canManage, onDone }: AccountRowPro
         {canManage && (
           <td className="px-4 py-3">
             <div className="flex items-center gap-2">
-              {getActions(account).map((action) => (
+              {getAccountActions(account).map((action) => (
                 <button
                   key={action}
                   type="button"
