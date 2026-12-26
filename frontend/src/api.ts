@@ -263,8 +263,9 @@ export function updateProductImage(id: number, file: File): Promise<null> {
   })
 }
 
-// ----- Chỉ quản trị viên gọi được -----
+// ----- Doanh thu, lịch sử, tài khoản -----
 
+// Chỉ quản trị viên gọi được.
 export function getRevenue(from: string, to: string): Promise<RevenueReport> {
   return getJson(`/api/admin/revenue?${new URLSearchParams({ from, to })}`)
 }
@@ -295,6 +296,7 @@ export function getAccounts(role: string, status: string, search: string, page: 
   return getJson(`/api/admin/accounts?${params}`)
 }
 
+// Các lời gọi làm thay đổi tài khoản chỉ dành cho quản trị viên.
 export function createStaff(request: CreateStaffRequest): Promise<Account> {
   return postJson('/api/admin/accounts', request)
 }

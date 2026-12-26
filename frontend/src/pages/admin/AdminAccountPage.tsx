@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { useSearchParams } from 'react-router'
 import { roleLabels } from '../../accountLabels.ts'
 import { getAccounts } from '../../api.ts'
+import { useIsAdmin } from '../../authStore.ts'
 import AccountRow from '../../components/admin/AccountRow.tsx'
 import AdminFilter from '../../components/admin/AdminFilter.tsx'
 import StaffForm from '../../components/admin/StaffForm.tsx'
@@ -27,6 +28,8 @@ const filterSelects = [
 ]
 
 export default function AdminAccountPage() {
+  // Nhân viên chỉ xem. Ẩn nút cho gọn, còn chặn thật là ở backend.
+  const canManage = useIsAdmin()
   const [searchParams] = useSearchParams()
   const role = searchParams.get('role') ?? ''
   const status = searchParams.get('status') ?? ''
@@ -57,24 +60,26 @@ export default function AdminAccountPage() {
       <title>Quản lý tài khoản | ECLS</title>
       <h1 className="mb-4 text-2xl font-bold">Tài khoản</h1>
 
-      <div className="mb-4 space-y-3">
-        {notice && (
-          <p role="status" className="rounded-lg bg-white p-4 wrap-anywhere shadow-sm">
-            {notice}
-          </p>
-        )}
-        {isAdding ? (
-          <StaffForm onCreated={handleCreated} onClose={() => setIsAdding(false)} />
-        ) : (
-          <button
-            type="button"
-            onClick={openForm}
-            className="cursor-pointer rounded-md bg-brand px-6 py-3 font-medium text-white hover:bg-brand-dark"
-          >
-            Thêm nhân viên
-          </button>
-        )}
-      </div>
+      {canManage && (
+        <div className="mb-4 space-y-3">
+          {notice && (
+            <p role="status" className="rounded-lg bg-white p-4 wrap-anywhere shadow-sm">
+              {notice}
+            </p>
+          )}
+          {isAdding ? (
+            <StaffForm onCreated={handleCreated} onClose={() => setIsAdding(false)} />
+          ) : (
+            <button
+              type="button"
+              onClick={openForm}
+              className="cursor-pointer rounded-md bg-brand px-6 py-3 font-medium text-white hover:bg-brand-dark"
+            >
+              Thêm nhân viên
+            </button>
+          )}
+        </div>
+      )}
 
       <AdminFilter selects={filterSelects} searchLabel="Tìm theo email hoặc họ tên" />
 
@@ -96,12 +101,12 @@ export default function AdminAccountPage() {
                   <th className="px-4 py-3">Vai trò</th>
                   <th className="px-4 py-3">Ngày tạo</th>
                   <th className="px-4 py-3">Trạng thái</th>
-                  <th className="px-4 py-3">Thao tác</th>
+                  {canManage && <th className="px-4 py-3">Thao tác</th>}
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-200">
                 {accountsQuery.data.items.map((account) => (
-                  <AccountRow key={account.id} account={account} onDone={setNotice} />
+                  <AccountRow key={account.id} account={account} canManage={canManage} onDone={setNotice} />
                 ))}
               </tbody>
             </table>

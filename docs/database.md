@@ -1,6 +1,6 @@
 # Thiết kế database
 
-> Trạng thái: bản 8, cập nhật 26/12/2026: thêm bảng `ActivityLogs` cho trang Lịch sử hoạt động. Dựa trên `docs/use-case.md` bản 18. Đã tạo database trên máy: EF Core tạo bảng từ code bằng migration.
+> Trạng thái: bản 8, cập nhật 26/12/2026: thêm bảng `ActivityLogs` cho trang Lịch sử hoạt động. Dựa trên `docs/use-case.md` bản 19. Đã tạo database trên máy: EF Core tạo bảng từ code bằng migration.
 
 ## 1. Đọc trước khi xem bảng
 
@@ -296,7 +296,7 @@ Tên là `WorkTask` thay vì `Task`, vì C# đã có sẵn lớp `Task` dùng ch
 
 ### ActivityLogs
 
-Ghi lại ai đã làm gì và lúc nào, để quản trị viên xem ở trang Lịch sử.
+Ghi lại ai đã làm gì và lúc nào, để nhân viên và quản trị viên xem ở trang Lịch sử.
 
 | Cột | Kiểu | Null | Ghi chú |
 |---|---|---|---|
@@ -507,7 +507,8 @@ Khi xóa dữ liệu:
 | QT01 | Tổng `Orders.Subtotal` của các đơn có trạng thái `Completed`, lọc theo `CompletedAt` |
 | QT02 | `AspNetUsers`, `AspNetUserRoles`, cột `LockoutEnd`; thêm `ConversationMembers` cho kênh Thông báo |
 | QT03, QT04 | `WorkTasks` |
-| QT07 | `ActivityLogs` và `OrderStatusHistories`, kèm `AspNetUsers` để lấy tên |
+| NV13 | `AspNetUsers`, `AspNetUserRoles` |
+| NV14 | `ActivityLogs` và `OrderStatusHistories`, kèm `AspNetUsers` để lấy tên |
 
 Những quy tắc database không tự kiểm tra được, backend phải lo:
 

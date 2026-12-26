@@ -51,14 +51,12 @@ export const router = createBrowserRouter([
           { path: 'products/new', element: <AdminProductPage /> },
           { path: 'products/:id', element: <AdminProductPage /> },
           { path: 'categories', element: <AdminCategoryPage /> },
+          { path: 'accounts', element: <AdminAccountPage /> },
+          { path: 'activities', element: <AdminActivityPage /> },
           {
             // AdminOnly chặn thêm nhân viên thường.
             element: <AdminOnly />,
-            children: [
-              { path: 'revenue', element: <AdminRevenuePage /> },
-              { path: 'accounts', element: <AdminAccountPage /> },
-              { path: 'activities', element: <AdminActivityPage /> },
-            ],
+            children: [{ path: 'revenue', element: <AdminRevenuePage /> }],
           },
         ],
       },

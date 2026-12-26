@@ -23,15 +23,14 @@ export default function AdminProductListPage() {
   return (
     <>
       <title>Quản lý sản phẩm | ECLS</title>
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-bold">Sản phẩm</h1>
-        <Link
-          to="/admin/products/new"
-          className="rounded-md bg-brand px-6 py-3 font-medium text-white hover:bg-brand-dark"
-        >
-          Thêm sản phẩm
-        </Link>
-      </div>
+      {/* Tiêu đề đứng riêng một dòng như các trang quản trị khác. Đặt cạnh nút thì tiêu đề bị đẩy xuống. */}
+      <h1 className="mb-4 text-2xl font-bold">Sản phẩm</h1>
+      <Link
+        to="/admin/products/new"
+        className="mb-4 inline-block rounded-md bg-brand px-6 py-3 font-medium text-white hover:bg-brand-dark"
+      >
+        Thêm sản phẩm
+      </Link>
       {savedName && (
         <p role="status" className="mb-4 wrap-anywhere">
           Đã lưu "{savedName}".

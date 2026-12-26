@@ -27,7 +27,7 @@ export function useIsStaff() {
   return useAuthStore((state) => state.session?.user.roles.includes('Staff') ?? false)
 }
 
-// Quản trị viên có thêm trang doanh thu và tài khoản.
+// Quản trị viên có thêm trang doanh thu và các nút thay đổi tài khoản.
 export function useIsAdmin() {
   return useAuthStore((state) => state.session?.user.roles.includes('Admin') ?? false)
 }

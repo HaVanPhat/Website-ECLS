@@ -6,7 +6,7 @@ using WebsiteTmdt.Api.Models;
 
 namespace WebsiteTmdt.Api.Services;
 
-// Quản trị viên xem mọi tài khoản, tạo nhân viên, khóa, mở khóa, đưa khách lên và gỡ quyền nhân viên.
+// Nhân viên xem được mọi tài khoản. Quản trị viên còn tạo nhân viên, khóa, mở khóa, đưa khách lên và gỡ quyền nhân viên.
 // Không có xóa tài khoản, vì đơn hàng, công việc và tin nhắn cũ vẫn cần biết ai đã làm.
 public class AccountManagementService
 {

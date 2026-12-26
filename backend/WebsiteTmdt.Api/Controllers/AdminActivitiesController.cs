@@ -6,8 +6,8 @@ using WebsiteTmdt.Api.Services;
 
 namespace WebsiteTmdt.Api.Controllers;
 
-// Lịch sử hoạt động, chỉ quản trị viên xem được. Cố ý không có API sửa hay xóa nhật ký.
-[Authorize(Roles = AppRoles.Admin)]
+// Lịch sử hoạt động, nhân viên và quản trị viên xem được. Cố ý không có API sửa hay xóa nhật ký.
+[Authorize(Roles = AppRoles.Staff)]
 [ApiController]
 [Route("api/admin/activities")]
 public class AdminActivitiesController : ControllerBase

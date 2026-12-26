@@ -10,14 +10,13 @@ const adminMenu = [
   { to: '/admin/orders', label: 'Đơn hàng' },
   { to: '/admin/products', label: 'Sản phẩm' },
   { to: '/admin/categories', label: 'Danh mục' },
-]
-
-// Các mục này chỉ quản trị viên thấy.
-const adminOnlyMenu = [
   { to: '/admin/revenue', label: 'Doanh thu' },
   { to: '/admin/accounts', label: 'Tài khoản' },
   { to: '/admin/activities', label: 'Lịch sử' },
 ]
+
+// Nhân viên thấy mọi mục, trừ Doanh thu.
+const staffMenu = adminMenu.filter((item) => item.to !== '/admin/revenue')
 
 // Thanh menu xanh dưới header. Nhân viên đang ở trang quản trị thì thấy menu quản trị.
 export default function MainNav() {
@@ -25,8 +24,8 @@ export default function MainNav() {
   const isStaff = useIsStaff()
   const isAdmin = useIsAdmin()
   const isAdminPage = isStaff && pathname.startsWith('/admin')
-  const staffMenu = isAdmin ? [...adminMenu, ...adminOnlyMenu] : adminMenu
-  const menu = isAdminPage ? staffMenu : shopMenu
+  const managementMenu = isAdmin ? adminMenu : staffMenu
+  const menu = isAdminPage ? managementMenu : shopMenu
 
   return (
     <nav aria-label={isAdminPage ? 'Menu quản trị' : 'Menu chính'} className="bg-brand text-white">
