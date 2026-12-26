@@ -12,6 +12,7 @@ import AdminOrderListPage from './pages/admin/AdminOrderListPage.tsx'
 import AdminProductListPage from './pages/admin/AdminProductListPage.tsx'
 import AdminProductPage from './pages/admin/AdminProductPage.tsx'
 import AdminRevenuePage from './pages/admin/AdminRevenuePage.tsx'
+import AdminTaskPage from './pages/admin/AdminTaskPage.tsx'
 import AddressListPage from './pages/AddressListPage.tsx'
 import CartPage from './pages/CartPage.tsx'
 import CheckoutPage from './pages/CheckoutPage.tsx'
@@ -55,6 +56,7 @@ export const router = createBrowserRouter([
           { path: 'products/new', element: <AdminProductPage /> },
           { path: 'products/:id', element: <AdminProductPage /> },
           { path: 'categories', element: <AdminCategoryPage /> },
+          { path: 'tasks', element: <AdminTaskPage /> },
           { path: 'accounts', element: <AdminAccountPage /> },
           { path: 'accounts/:id', element: <AdminAccountDetailPage section="info" /> },
           { path: 'activities', element: <AdminActivityPage /> },

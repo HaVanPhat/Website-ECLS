@@ -10,6 +10,7 @@ import type {
   AdminOrderPage,
   AdminProductDetail,
   AdminProductPage,
+  Assignee,
   Category,
   CreateOrderRequest,
   CreateStaffRequest,
@@ -28,7 +29,10 @@ import type {
   SaveProductRequest,
   SaveProfileRequest,
   SaveVariantRequest,
+  SaveWorkTaskRequest,
   User,
+  WorkTaskFileKind,
+  WorkTaskPage,
 } from './types.ts'
 
 // Lỗi có kèm mã HTTP, để trang biết là lỗi gì. Ví dụ 409 là email đã được đăng ký.
@@ -47,8 +51,8 @@ export function isServerUnreachable(error: Error | null) {
   return error instanceof ApiError && [0, 502, 503, 504].includes(error.status)
 }
 
-// Mọi lời gọi API đi qua đây, để cách báo lỗi giống nhau ở mọi trang.
-async function sendRequest(url: string, defaultMessage: string, options?: RequestInit) {
+// Mọi lời gọi API đi qua đây, để cách báo lỗi giống nhau ở mọi trang. Trả về nguyên response, chưa đọc nội dung.
+async function fetchApi(url: string, defaultMessage: string, options?: RequestInit) {
   // getState đọc kho ở ngoài component, nơi không gọi được useAuthStore như một hook.
   const { session, logout } = useAuthStore.getState()
   const headers = new Headers(options?.headers)
@@ -87,6 +91,12 @@ async function sendRequest(url: string, defaultMessage: string, options?: Reques
     )
   }
 
+  return response
+}
+
+async function sendRequest(url: string, defaultMessage: string, options?: RequestInit) {
+  const response = await fetchApi(url, defaultMessage, options)
+
   // 204 nghĩa là đã làm xong và không có nội dung trả về, ví dụ khi hủy đơn.
   if (response.status === 204) return null
 
@@ -103,6 +113,11 @@ function sendJson(method: 'POST' | 'PUT', url: string, body: object) {
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(body),
   })
+}
+
+// FormData gửi được file. Không tự đặt Content-Type, trình duyệt lo phần đó.
+function sendForm(method: 'POST' | 'PUT', url: string, body: FormData) {
+  return sendRequest(url, 'Không gửi được thông tin. Vui lòng thử lại sau.', { method, body })
 }
 
 function postJson(url: string, body: object) {
@@ -342,4 +357,62 @@ export function createStaff(request: CreateStaffRequest): Promise<Account> {
 // password chỉ cần khi đưa lên nhân viên một tài khoản chưa có mật khẩu.
 export function changeAccount(id: number, action: AccountAction, password?: string): Promise<null> {
   return postJson(`/api/admin/accounts/${id}/${action}`, { password })
+}
+
+// ----- Công việc -----
+
+// assigneeId để trống là việc của mọi người.
+export function getWorkTasks(assigneeId: string, state: string, page: number): Promise<WorkTaskPage> {
+  const params = new URLSearchParams({ page: String(page) })
+  if (assigneeId) params.set('assigneeId', assigneeId)
+  if (state) params.set('state', state)
+
+  return getJson(`/api/admin/tasks?${params}`)
+}
+
+// Tải nội dung file của công việc. Không dùng được thẻ <a> thông thường,
+// vì khi bấm vào link trình duyệt không gửi kèm vé đăng nhập.
+export async function getWorkTaskFile(id: number, kind: WorkTaskFileKind): Promise<Blob> {
+  const response = await fetchApi(`/api/admin/tasks/${id}/${kind}`, 'Không tải được file. Vui lòng thử lại sau.')
+  return response.blob()
+}
+
+// Người làm báo đã làm xong, chờ quản trị viên duyệt. File báo cáo không bắt buộc.
+export function submitWorkTask(id: number, report?: File): Promise<null> {
+  const body = new FormData()
+  if (report) body.append('report', report)
+
+  return sendForm('POST', `/api/admin/tasks/${id}/submit`, body)
+}
+
+// Các lời gọi còn lại chỉ dành cho quản trị viên.
+export function getAssignees(): Promise<Assignee[]> {
+  return getJson('/api/admin/tasks/assignees')
+}
+
+export function createWorkTask(request: SaveWorkTaskRequest): Promise<null> {
+  return sendForm('POST', '/api/admin/tasks', toWorkTaskForm(request))
+}
+
+export function updateWorkTask(id: number, request: SaveWorkTaskRequest): Promise<null> {
+  return sendForm('PUT', `/api/admin/tasks/${id}`, toWorkTaskForm(request))
+}
+
+function toWorkTaskForm(request: SaveWorkTaskRequest) {
+  const body = new FormData()
+  body.append('title', request.title)
+  body.append('description', request.description)
+  body.append('assigneeId', request.assigneeId)
+  body.append('dueDate', request.dueDate)
+  body.append('removeAttachment', String(request.removeAttachment))
+  if (request.attachment) body.append('attachment', request.attachment)
+  return body
+}
+
+export function approveWorkTask(id: number): Promise<null> {
+  return postJson(`/api/admin/tasks/${id}/approve`, {})
+}
+
+export function returnWorkTask(id: number, reason: string): Promise<null> {
+  return postJson(`/api/admin/tasks/${id}/return`, { reason })
 }

@@ -12,10 +12,11 @@ type FilterSelect = {
 
 type AdminFilterProps = {
   selects: FilterSelect[]
-  searchLabel: string
+  // Không có thì trang không hiện ô tìm kiếm.
+  searchLabel?: string
 }
 
-// Các ô chọn và ô tìm kiếm ở đầu bảng. Điều kiện lọc nằm trên địa chỉ, nên tải lại trang vẫn còn.
+// Các ô chọn và ô tìm kiếm ở đầu danh sách. Điều kiện lọc nằm trên địa chỉ, nên tải lại trang vẫn còn.
 export default function AdminFilter({ selects, searchLabel }: AdminFilterProps) {
   const [searchParams, setSearchParams] = useSearchParams()
   const currentSearch = searchParams.get('search') ?? ''
@@ -52,21 +53,23 @@ export default function AdminFilter({ selects, searchLabel }: AdminFilterProps) 
           ))}
         </select>
       ))}
-      <form onSubmit={handleSubmit} role="search" className="flex min-w-64 flex-1">
-        <input
-          key={currentSearch}
-          name="search"
-          type="search"
-          defaultValue={currentSearch}
-          maxLength={100}
-          placeholder={searchLabel}
-          aria-label={searchLabel}
-          className="min-w-0 flex-1 rounded-l-md border border-gray-300 bg-white px-3 py-2"
-        />
-        <button type="submit" className="cursor-pointer rounded-r-md bg-brand px-4 py-2 text-white hover:bg-brand-dark">
-          Tìm
-        </button>
-      </form>
+      {searchLabel && (
+        <form onSubmit={handleSubmit} role="search" className="flex min-w-64 flex-1">
+          <input
+            key={currentSearch}
+            name="search"
+            type="search"
+            defaultValue={currentSearch}
+            maxLength={100}
+            placeholder={searchLabel}
+            aria-label={searchLabel}
+            className="min-w-0 flex-1 rounded-l-md border border-gray-300 bg-white px-3 py-2"
+          />
+          <button type="submit" className="cursor-pointer rounded-r-md bg-brand px-4 py-2 text-white hover:bg-brand-dark">
+            Tìm
+          </button>
+        </form>
+      )}
     </div>
   )
 }

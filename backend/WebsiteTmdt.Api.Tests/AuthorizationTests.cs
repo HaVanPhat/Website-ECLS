@@ -35,7 +35,11 @@ public class AuthorizationTests : IClassFixture<ApiFactory>
         { "POST", "/api/admin/orders/1/cancel" },
         { "GET", "/api/admin/accounts" },
         { "GET", "/api/admin/accounts/1" },
-        { "GET", "/api/admin/activities?from=2026-12-01&to=2026-12-31" }
+        { "GET", "/api/admin/activities?from=2026-12-01&to=2026-12-31" },
+        { "GET", "/api/admin/tasks" },
+        { "GET", "/api/admin/tasks/1/attachment" },
+        { "GET", "/api/admin/tasks/1/report" },
+        { "POST", "/api/admin/tasks/1/submit" }
     };
 
     // Nhân viên thường cũng không được gọi.
@@ -46,7 +50,12 @@ public class AuthorizationTests : IClassFixture<ApiFactory>
         { "POST", "/api/admin/accounts/1/lock" },
         { "POST", "/api/admin/accounts/1/unlock" },
         { "POST", "/api/admin/accounts/1/promote" },
-        { "POST", "/api/admin/accounts/1/demote" }
+        { "POST", "/api/admin/accounts/1/demote" },
+        { "GET", "/api/admin/tasks/assignees" },
+        { "POST", "/api/admin/tasks" },
+        { "PUT", "/api/admin/tasks/1" },
+        { "POST", "/api/admin/tasks/1/approve" },
+        { "POST", "/api/admin/tasks/1/return" }
     };
 
     public static TheoryData<string, string> CustomerEndpoints => new()
@@ -135,6 +144,7 @@ public class AuthorizationTests : IClassFixture<ApiFactory>
         Assert.Equal(HttpStatusCode.OK, await SendAsync(staff, "GET", "/api/admin/orders"));
         Assert.Equal(HttpStatusCode.OK, await SendAsync(staff, "GET", "/api/admin/products"));
         Assert.Equal(HttpStatusCode.OK, await SendAsync(staff, "GET", "/api/admin/accounts"));
+        Assert.Equal(HttpStatusCode.OK, await SendAsync(staff, "GET", "/api/admin/tasks"));
         Assert.Equal(HttpStatusCode.OK, await SendAsync(staff, "GET", "/api/admin/activities?from=2026-12-01&to=2026-12-31"));
         Assert.Equal(HttpStatusCode.OK, await SendAsync(admin, "GET", "/api/admin/orders"));
         Assert.Equal(HttpStatusCode.OK, await SendAsync(admin, "GET", "/api/admin/accounts"));

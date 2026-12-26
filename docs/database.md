@@ -1,6 +1,6 @@
 # Thiết kế database
 
-> Trạng thái: bản 9, cập nhật 26/12/2026: thêm 3 cột `AvatarUrl`, `Bio`, `ShowPurchases` vào `AspNetUsers` cho trang cá nhân. Dựa trên `docs/use-case.md` bản 20. Đã tạo database trên máy: EF Core tạo bảng từ code bằng migration.
+> Trạng thái: bản 11, cập nhật 26/12/2026: `WorkTasks` có thêm `ReturnReason`, 4 cột cho file giao việc và file báo cáo, và các trạng thái mới để quản trị viên duyệt. Dựa trên `docs/use-case.md` bản 22. Đã tạo database trên máy: EF Core tạo bảng từ code bằng migration.
 
 ## 1. Đọc trước khi xem bảng
 
@@ -285,15 +285,22 @@ Tên là `WorkTask` thay vì `Task`, vì C# đã có sẵn lớp `Task` dùng ch
 |---|---|---|---|
 | Id | int | Không | PK |
 | Title | nvarchar(200) | Không | Tên việc |
-| Description | nvarchar(2000) | Có | **Nội dung công việc** |
+| Description | nvarchar(2000) | Có | Ghi chú ngắn. Web chỉ cho nhập tối đa 500 ký tự, nội dung dài thì để trong file |
+| AttachmentName | nvarchar(255) | Có | Tên gốc của file giao việc, dùng để hiển thị và đặt tên lúc tải về |
+| AttachmentStoredName | nvarchar(50) | Có | Tên của file đó trên ổ đĩa, do hệ thống tự đặt |
+| ReportName | nvarchar(255) | Có | Tên gốc của file báo cáo |
+| ReportStoredName | nvarchar(50) | Có | Tên của file báo cáo trên ổ đĩa |
 | AssigneeId | int | Không | FK tới `AspNetUsers`, người làm |
 | CreatedById | int | Không | FK tới `AspNetUsers`, quản trị viên giao việc |
 | DueDate | date | Không | Hạn, chỉ tính theo ngày |
-| Status | nvarchar(20) | Không | `Todo` (Chưa làm), `InProgress` (Đang làm), `Done` (Hoàn thành) |
+| Status | nvarchar(20) | Không | `Todo` (Chưa hoàn thành), `InReview` (Đang kiểm tra), `Done` (Đã hoàn thành) |
+| ReturnReason | nvarchar(500) | Có | Lý do của lần trả lại gần nhất. Để trống là chưa bị trả lại |
 | CreatedAt | datetime2 | Không | |
 
 - **Hai khóa ngoại cùng trỏ tới một bảng**, vì người giao và người làm là hai vai khác nhau trong cùng một việc.
 - **Mỗi việc có một người làm, một người có thể có nhiều việc.** Đây là quan hệ 1-n. Việc cần nhiều người thì tách thành nhiều việc, như vậy luôn rõ ai chịu trách nhiệm.
+- **File không nằm trong database**, chỉ có tên. File nằm trong thư mục `uploads/tasks` của backend và chỉ nhân viên tải được, qua API.
+- **Mỗi file có hai tên**, vì hai người có thể nộp file trùng tên. Tên trên ổ đĩa là chuỗi ngẫu nhiên nên không ghi đè nhau.
 - **"Quá hạn" không phải một trạng thái.** Hệ thống tự tính khi hạn đã qua mà việc chưa xong.
 
 ## 6. Lịch sử hoạt động
@@ -309,12 +316,12 @@ Ghi lại ai đã làm gì và lúc nào, để nhân viên và quản trị vi�
 | UserId | int | Không | FK tới `AspNetUsers`, người làm |
 | UserRole | nvarchar(20) | Không | Vai trò **lúc làm**: `Customer`, `Staff`, `Admin`. Lưu lại vì vai trò có thể đổi |
 | Action | nvarchar(30) | Không | Hành động, ví dụ `LoggedIn`, `ProductUpdated`, `AccountLocked` |
-| TargetId | int | Có | Mã của tài khoản, sản phẩm hoặc danh mục bị tác động, tùy theo `Action` |
+| TargetId | int | Có | Mã của tài khoản, sản phẩm, danh mục hoặc công việc bị tác động, tùy theo `Action` |
 | Detail | nvarchar(500) | Có | Mô tả ngắn, ví dụ "Chè xanh, 100g: tồn kho 30 → 25" |
 
 - **Đơn hàng không ghi ở đây**, vì `OrderStatusHistories` đã có ai đổi và lúc nào. Trang Lịch sử đọc cả hai bảng rồi trộn theo thời gian, nên không lưu trùng.
 - **`TargetId` không phải khóa ngoại**, vì nó trỏ tới nhiều bảng khác nhau và danh mục có thể đã bị xóa.
-- **Không ghi thông tin thừa:** không có mật khẩu, vé đăng nhập, số điện thoại, địa chỉ. Với tài khoản chỉ lưu mã, tên và email được tra ra lúc xem.
+- **Không ghi thông tin thừa:** không có mật khẩu, vé đăng nhập, số điện thoại, địa chỉ, lý do trả lại công việc. Với tài khoản chỉ lưu mã, tên và email được tra ra lúc xem.
 - **Nhật ký được lưu cùng transaction với thao tác**, nên thao tác bị lỗi thì không có nhật ký.
 - Bảng này chỉ thêm dòng mới. Web không có chức năng sửa hay xóa.
 
@@ -443,10 +450,15 @@ erDiagram
         int Id PK
         nvarchar Title
         nvarchar Description
+        nvarchar AttachmentName
+        nvarchar AttachmentStoredName
+        nvarchar ReportName
+        nvarchar ReportStoredName
         int AssigneeId FK
         int CreatedById FK
         date DueDate
         nvarchar Status
+        nvarchar ReturnReason
         datetime2 CreatedAt
     }
     Conversations {
@@ -509,13 +521,13 @@ Khi xóa dữ liệu:
 | KH11 | Không cần bảng, dùng một file trong backend |
 | NV01, NV02 | `Orders`, `OrderItems`, `OrderStatusHistories` |
 | NV04, NV05, NV06 | `Categories`, `Products`, `ProductVariants` |
-| NV07, NV08 | `WorkTasks`, lọc theo `AssigneeId` |
+| NV07, NV08 | `WorkTasks`, mặc định lọc theo `AssigneeId` |
 | NV09 | `Conversations` loại `Direct`, `ConversationMembers`, `Messages` |
 | NV10, NV11 | `Conversations` loại `Group`, `ConversationMembers`, `Messages` |
 | NV12, QT05 | `Conversations` loại `Announcement`, `ConversationMembers`, `Messages` |
 | QT01 | Tổng `Orders.Subtotal` của các đơn có trạng thái `Completed`, lọc theo `CompletedAt` |
 | QT02 | `AspNetUsers`, `AspNetUserRoles`, cột `LockoutEnd`; thêm `ConversationMembers` cho kênh Thông báo |
-| QT03, QT04 | `WorkTasks` |
+| QT03, QT04, QT07 | `WorkTasks` |
 | NV13 | `AspNetUsers`, `AspNetUserRoles` |
 | NV14 | `ActivityLogs` và `OrderStatusHistories`, kèm `AspNetUsers` để lấy tên |
 

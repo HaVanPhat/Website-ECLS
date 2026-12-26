@@ -15,8 +15,8 @@ public class ApiFactory : WebApplicationFactory<Program>
 {
     private const string Password = "mat-khau-test";
 
-    // Thư mục tạm cho ảnh tải lên trong test, chạy xong thì xóa.
-    private readonly string _uploadFolder = Directory.CreateTempSubdirectory("website-tmdt-test-").FullName;
+    // Thư mục tạm cho ảnh và file tải lên trong test, chạy xong thì xóa.
+    public string UploadFolder { get; } = Directory.CreateTempSubdirectory("website-tmdt-test-").FullName;
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
@@ -25,15 +25,15 @@ public class ApiFactory : WebApplicationFactory<Program>
         builder.UseEnvironment("Testing");
         builder.UseSetting("ConnectionStrings:DefaultConnection", TestDatabase.ConnectionString);
         builder.UseSetting("Jwt:Key", "khoa-chi-dung-cho-test-khong-phai-khoa-that");
-        builder.UseSetting("Uploads:Folder", _uploadFolder);
+        builder.UseSetting("Uploads:Folder", UploadFolder);
     }
 
     protected override void Dispose(bool disposing)
     {
         base.Dispose(disposing);
-        if (disposing && Directory.Exists(_uploadFolder))
+        if (disposing && Directory.Exists(UploadFolder))
         {
-            Directory.Delete(_uploadFolder, recursive: true);
+            Directory.Delete(UploadFolder, recursive: true);
         }
     }
 

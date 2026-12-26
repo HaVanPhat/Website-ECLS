@@ -76,14 +76,16 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
 builder.Services.AddScoped<CategoryService>();
 builder.Services.AddScoped<ProductService>();
 builder.Services.AddScoped<ProductManagementService>();
-// Singleton: dùng chung một bản, vì hai class này chỉ giữ tên thư mục chứa ảnh.
+// Singleton: dùng chung một bản, vì các class này chỉ giữ tên thư mục chứa file.
 builder.Services.AddSingleton<ProductImageStorage>();
 builder.Services.AddSingleton<AvatarStorage>();
+builder.Services.AddSingleton<TaskFileStorage>();
 builder.Services.AddScoped<AddressService>();
 builder.Services.AddScoped<OrderService>();
 builder.Services.AddScoped<OrderManagementService>();
 builder.Services.AddScoped<RevenueService>();
 builder.Services.AddScoped<AccountManagementService>();
+builder.Services.AddScoped<WorkTaskService>();
 builder.Services.AddScoped<AuthService>();
 builder.Services.AddScoped<ProfileService>();
 builder.Services.AddScoped<ActivityService>();
