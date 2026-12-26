@@ -31,6 +31,13 @@ public enum ActivityAction
     CategoryRenamed,
     CategoryDeleted,
 
+    // Công việc
+    TaskCreated,
+    TaskUpdated,
+    TaskSubmitted,
+    TaskReturned,
+    TaskApproved,
+
     // Đơn hàng. Các giá trị này không ghi vào ActivityLogs mà đọc từ OrderStatusHistories.
     OrderPlaced,
     OrderConfirmed,

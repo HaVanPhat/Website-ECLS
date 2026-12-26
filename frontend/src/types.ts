@@ -295,6 +295,11 @@ export type ActivityAction =
   | 'CategoryCreated'
   | 'CategoryRenamed'
   | 'CategoryDeleted'
+  | 'TaskCreated'
+  | 'TaskUpdated'
+  | 'TaskSubmitted'
+  | 'TaskReturned'
+  | 'TaskApproved'
   | 'OrderPlaced'
   | 'OrderConfirmed'
   | 'OrderShipping'
@@ -310,7 +315,7 @@ export type Activity = {
   // Vai trò lúc làm, không phải vai trò hiện tại.
   userRole: AccountRole
   action: ActivityAction
-  // Mã đơn hàng, sản phẩm, danh mục hoặc tài khoản, tùy theo action.
+  // Mã đơn hàng, sản phẩm, danh mục, công việc hoặc tài khoản, tùy theo action.
   targetId: number | null
   detail: string | null
 }
@@ -321,6 +326,46 @@ export type ActivityPage = {
   pageSize: number
   totalItems: number
   totalPages: number
+}
+
+// Overdue do backend tính từ hạn, không ai bấm chọn.
+export type WorkTaskState = 'Todo' | 'Overdue' | 'InReview' | 'Done'
+
+export type WorkTask = {
+  id: number
+  title: string
+  description: string | null
+  assigneeId: number
+  assigneeName: string
+  createdByName: string
+  // Chỉ có ngày, ví dụ "2026-12-31".
+  dueDate: string
+  state: WorkTaskState
+  // Lý do của lần trả lại gần nhất, null là chưa bị trả lại.
+  returnReason: string | null
+  createdAt: string
+}
+
+export type WorkTaskPage = {
+  items: WorkTask[]
+  page: number
+  pageSize: number
+  totalItems: number
+  totalPages: number
+}
+
+// Người có thể được giao việc.
+export type Assignee = {
+  id: number
+  fullName: string
+  email: string
+}
+
+export type SaveWorkTaskRequest = {
+  title: string
+  description: string
+  assigneeId: number
+  dueDate: string
 }
 
 export type User = {

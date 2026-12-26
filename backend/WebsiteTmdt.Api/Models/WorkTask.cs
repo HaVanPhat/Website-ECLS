@@ -26,5 +26,9 @@ public class WorkTask
 
     public WorkTaskStatus Status { get; set; } = WorkTaskStatus.Todo;
 
+    // Lý do của lần trả lại gần nhất, để người làm biết cần sửa gì. null là chưa bị trả lại lần nào.
+    [MaxLength(500)]
+    public string? ReturnReason { get; set; }
+
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 }

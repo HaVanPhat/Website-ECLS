@@ -3,7 +3,6 @@ type AvatarProps = {
   fullName: string
 }
 
-// Cao bằng hai dòng họ tên (28px) và vai trò (24px).
 // Ghi thẳng bằng style chứ không dùng class của Tailwind, để ảnh không bao giờ to theo cỡ gốc
 // khi Vite đang chạy chưa kịp sinh class mới.
 const avatarSize = { width: 100, height: 100 }

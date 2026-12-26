@@ -20,7 +20,7 @@ public class ActivityLog
 
     public required ActivityAction Action { get; set; }
 
-    // Mã của tài khoản, sản phẩm hoặc danh mục bị tác động, tùy theo Action.
+    // Mã của tài khoản, sản phẩm, danh mục hoặc công việc bị tác động, tùy theo Action.
     // Không phải khóa ngoại, vì trỏ tới nhiều bảng và danh mục có thể đã bị xóa.
     public int? TargetId { get; set; }
 

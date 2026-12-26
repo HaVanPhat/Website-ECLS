@@ -31,7 +31,7 @@ public class ActivityDto
     public required AccountRole UserRole { get; set; }
     public required ActivityAction Action { get; set; }
 
-    // Mã của thứ bị tác động: đơn hàng, sản phẩm, danh mục hoặc tài khoản, tùy theo Action.
+    // Mã của thứ bị tác động: đơn hàng, sản phẩm, danh mục, công việc hoặc tài khoản, tùy theo Action.
     public int? TargetId { get; set; }
     public string? Detail { get; set; }
 }

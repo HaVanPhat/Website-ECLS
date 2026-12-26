@@ -10,6 +10,7 @@ const adminMenu = [
   { to: '/admin/orders', label: 'Đơn hàng' },
   { to: '/admin/products', label: 'Sản phẩm' },
   { to: '/admin/categories', label: 'Danh mục' },
+  { to: '/admin/tasks', label: 'Công việc' },
   { to: '/admin/revenue', label: 'Doanh thu' },
   { to: '/admin/accounts', label: 'Tài khoản' },
   { to: '/admin/activities', label: 'Lịch sử' },

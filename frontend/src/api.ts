@@ -10,6 +10,7 @@ import type {
   AdminOrderPage,
   AdminProductDetail,
   AdminProductPage,
+  Assignee,
   Category,
   CreateOrderRequest,
   CreateStaffRequest,
@@ -28,7 +29,9 @@ import type {
   SaveProductRequest,
   SaveProfileRequest,
   SaveVariantRequest,
+  SaveWorkTaskRequest,
   User,
+  WorkTaskPage,
 } from './types.ts'
 
 // Lỗi có kèm mã HTTP, để trang biết là lỗi gì. Ví dụ 409 là email đã được đăng ký.
@@ -342,4 +345,41 @@ export function createStaff(request: CreateStaffRequest): Promise<Account> {
 // password chỉ cần khi đưa lên nhân viên một tài khoản chưa có mật khẩu.
 export function changeAccount(id: number, action: AccountAction, password?: string): Promise<null> {
   return postJson(`/api/admin/accounts/${id}/${action}`, { password })
+}
+
+// ----- Công việc -----
+
+// Nhân viên luôn chỉ nhận được việc của mình, kể cả khi gửi assigneeId.
+export function getWorkTasks(assigneeId: string, state: string, page: number): Promise<WorkTaskPage> {
+  const params = new URLSearchParams({ page: String(page) })
+  if (assigneeId) params.set('assigneeId', assigneeId)
+  if (state) params.set('state', state)
+
+  return getJson(`/api/admin/tasks?${params}`)
+}
+
+// Người làm báo đã làm xong, chờ quản trị viên duyệt.
+export function submitWorkTask(id: number): Promise<null> {
+  return postJson(`/api/admin/tasks/${id}/submit`, {})
+}
+
+// Các lời gọi còn lại chỉ dành cho quản trị viên.
+export function getAssignees(): Promise<Assignee[]> {
+  return getJson('/api/admin/tasks/assignees')
+}
+
+export function createWorkTask(request: SaveWorkTaskRequest): Promise<null> {
+  return postJson('/api/admin/tasks', request)
+}
+
+export function updateWorkTask(id: number, request: SaveWorkTaskRequest): Promise<null> {
+  return sendJson('PUT', `/api/admin/tasks/${id}`, request)
+}
+
+export function approveWorkTask(id: number): Promise<null> {
+  return postJson(`/api/admin/tasks/${id}/approve`, {})
+}
+
+export function returnWorkTask(id: number, reason: string): Promise<null> {
+  return postJson(`/api/admin/tasks/${id}/return`, { reason })
 }
