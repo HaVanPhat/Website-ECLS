@@ -6,34 +6,36 @@ using WebsiteTmdt.Api.Services;
 
 namespace WebsiteTmdt.Api.Controllers;
 
-// Quản lý tài khoản nhân viên, chỉ quản trị viên dùng được.
+// Quản lý tài khoản khách và nhân viên, chỉ quản trị viên dùng được.
 [Authorize(Roles = AppRoles.Admin)]
 [ApiController]
-[Route("api/admin/staff")]
-public class AdminStaffController : ControllerBase
+[Route("api/admin/accounts")]
+public class AdminAccountsController : ControllerBase
 {
-    private readonly StaffAccountService _staffAccountService;
+    private readonly AccountManagementService _accountManagementService;
 
-    public AdminStaffController(StaffAccountService staffAccountService)
+    public AdminAccountsController(AccountManagementService accountManagementService)
     {
-        _staffAccountService = staffAccountService;
+        _accountManagementService = accountManagementService;
     }
 
+    // Ví dụ /api/admin/accounts?role=Customer&status=Locked&search=lan
     [HttpGet]
-    public async Task<ActionResult<List<StaffAccountDto>>> GetList()
+    public async Task<ActionResult<PagedResult<AccountDto>>> GetList([FromQuery] AccountQuery query)
     {
-        return await _staffAccountService.GetListAsync();
+        return await _accountManagementService.GetListAsync(query);
     }
 
+    // Tạo tài khoản nhân viên. Khách thì tự đăng ký.
     [HttpPost]
-    [ProducesResponseType<StaffAccountDto>(StatusCodes.Status201Created)]
-    public async Task<ActionResult<StaffAccountDto>> Create(CreateStaffRequest request)
+    [ProducesResponseType<AccountDto>(StatusCodes.Status201Created)]
+    public async Task<ActionResult<AccountDto>> CreateStaff(CreateStaffAccountRequest request)
     {
-        var staff = await _staffAccountService.CreateAsync(request);
+        var staff = await _accountManagementService.CreateStaffAsync(request);
         if (staff == null)
         {
             return Problem(
-                detail: "Email này đã có tài khoản. Nếu là khách hàng, hãy dùng nút Đưa khách lên nhân viên.",
+                detail: "Email này đã có tài khoản. Nếu là khách hàng, hãy tìm trong danh sách rồi bấm Đưa lên nhân viên.",
                 statusCode: StatusCodes.Status409Conflict);
         }
 
@@ -45,29 +47,22 @@ public class AdminStaffController : ControllerBase
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     public async Task<IActionResult> Lock(int id)
     {
-        return ToResponse(await _staffAccountService.SetLockedAsync(id, true));
+        return ToResponse(await _accountManagementService.SetLockedAsync(id, true));
     }
 
     [HttpPost("{id:int}/unlock")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     public async Task<IActionResult> Unlock(int id)
     {
-        return ToResponse(await _staffAccountService.SetLockedAsync(id, false));
-    }
-
-    // Ví dụ /api/admin/staff/candidates?search=lan
-    [HttpGet("candidates")]
-    public async Task<ActionResult<List<StaffCandidateDto>>> FindCandidates([FromQuery] StaffCandidateQuery query)
-    {
-        return await _staffAccountService.FindCandidatesAsync(query.Search);
+        return ToResponse(await _accountManagementService.SetLockedAsync(id, false));
     }
 
     // Đưa một tài khoản khách lên nhân viên.
     [HttpPost("{id:int}/promote")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
-    public async Task<IActionResult> Promote(int id, PromoteStaffRequest request)
+    public async Task<IActionResult> Promote(int id, PromoteAccountRequest request)
     {
-        return ToResponse(await _staffAccountService.PromoteAsync(id, request.Password));
+        return ToResponse(await _accountManagementService.PromoteAsync(id, request.Password));
     }
 
     // Gỡ quyền nhân viên, tài khoản trở lại là khách.
@@ -75,25 +70,22 @@ public class AdminStaffController : ControllerBase
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     public async Task<IActionResult> Demote(int id)
     {
-        return ToResponse(await _staffAccountService.DemoteAsync(id));
+        return ToResponse(await _accountManagementService.DemoteAsync(id));
     }
 
-    private IActionResult ToResponse(StaffChangeResult result)
+    private IActionResult ToResponse(AccountChangeResult result)
     {
         return result switch
         {
-            StaffChangeResult.Success => NoContent(),
-            StaffChangeResult.NotFound => Problem(
+            AccountChangeResult.Success => NoContent(),
+            AccountChangeResult.NotFound => Problem(
                 detail: "Không tìm thấy tài khoản, hoặc vai trò của tài khoản vừa thay đổi. Hãy tải lại trang.",
                 statusCode: StatusCodes.Status404NotFound),
-            StaffChangeResult.AdminNotAllowed => Problem(
+            AccountChangeResult.AdminNotAllowed => Problem(
                 detail: "Không khóa hay gỡ quyền được tài khoản quản trị viên.",
                 statusCode: StatusCodes.Status409Conflict),
-            StaffChangeResult.PasswordRequired => Problem(
+            AccountChangeResult.PasswordRequired => Problem(
                 detail: "Tài khoản này tạo bằng Google nên chưa có mật khẩu. Hãy đặt mật khẩu ban đầu.",
-                statusCode: StatusCodes.Status409Conflict),
-            StaffChangeResult.MustUnlockFirst => Problem(
-                detail: "Tài khoản đang bị khóa. Hãy mở khóa trước khi gỡ quyền.",
                 statusCode: StatusCodes.Status409Conflict),
             _ => throw new ArgumentOutOfRangeException(nameof(result), result, "Chưa có câu báo cho kết quả này.")
         };

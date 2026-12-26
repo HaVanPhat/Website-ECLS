@@ -32,7 +32,7 @@ ASP.NET Core Identity tạo sẵn bảng này. Dưới đây chỉ ghi các cộ
 | Id | int | Không | PK. Mặc định của Identity là chuỗi, mình đổi sang số cho ngắn và dễ đọc |
 | Email, UserName | nvarchar(256) | Có | Dùng email làm tên đăng nhập. Backend bắt buộc nhập và không cho trùng |
 | PasswordHash | nvarchar(max) | Có | Mật khẩu đã băm, Identity tự xử lý. Để trống khi tài khoản được tạo bằng Google |
-| LockoutEnd | datetimeoffset | Có | Khóa tài khoản tới thời điểm này. Dùng khi quản trị viên khóa nhân viên, và khi khóa tạm 5 phút vì nhập sai mật khẩu 5 lần |
+| LockoutEnd | datetimeoffset | Có | Khóa tài khoản tới thời điểm này. Dùng khi quản trị viên khóa khách hoặc nhân viên (khóa vô thời hạn, giá trị là 31/12/9999), và khi khóa tạm 5 phút vì nhập sai mật khẩu 5 lần |
 | FullName | nvarchar(100) | Không | **Cột tự thêm** |
 | CreatedAt | datetime2 | Không | **Cột tự thêm** |
 

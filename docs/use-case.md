@@ -1,6 +1,6 @@
 # Danh sách use case
 
-> Trạng thái: bản 16, cập nhật 26/12/2026: đưa khách lên nhân viên, gỡ quyền nhân viên (QT06). Dùng để thiết kế database. Các quyết định ở mục 7 đều đã chốt.
+> Trạng thái: bản 17, cập nhật 26/12/2026: quản lý mọi tài khoản, kể cả khách (QT02), và đổi vai trò (QT06). Dùng để thiết kế database. Các quyết định ở mục 7 đều đã chốt.
 
 **Use case** là một việc mà người dùng làm được trên hệ thống để đạt một mục đích, ví dụ "Đặt hàng". Nó mô tả người dùng làm gì, chưa nói tới code hay bảng dữ liệu.
 
@@ -58,11 +58,11 @@ Chatbot không đặt hàng và không thêm sản phẩm vào giỏ.
 | Mã | Use case | Mô tả |
 |---|---|---|
 | QT01 | Xem báo cáo doanh thu | Xem doanh thu và số đơn theo khoảng ngày, tối đa 366 ngày mỗi lần. Chỉ tính tiền hàng của đơn "Hoàn thành", xếp vào ngày hoàn thành theo giờ Việt Nam |
-| QT02 | Quản lý tài khoản nhân viên | Xem danh sách, tạo, khóa, mở khóa tài khoản. Quản trị viên đặt mật khẩu ban đầu. Khóa là vô thời hạn tới khi mở khóa, và người đang đăng nhập bị thoát ở lần thao tác kế tiếp. Không khóa được tài khoản quản trị viên |
+| QT02 | Quản lý tài khoản | Xem mọi tài khoản, lọc theo vai trò và trạng thái, tìm theo email hoặc họ tên. Khóa, mở khóa khách và nhân viên. Tạo tài khoản nhân viên và đặt mật khẩu ban đầu. Khóa là vô thời hạn tới khi mở khóa, và người đang đăng nhập bị thoát ở lần thao tác kế tiếp. Không khóa được tài khoản quản trị viên |
 | QT03 | Tạo và giao công việc | Tạo, sửa việc, chọn người làm và hạn |
 | QT04 | Theo dõi công việc | Xem mọi việc, lọc theo người làm và trạng thái |
 | QT05 | Đăng thông báo | Gửi tin vào kênh "Thông báo" cho mọi nhân viên |
-| QT06 | Đưa khách lên nhân viên, gỡ quyền nhân viên | Tìm khách theo email hoặc họ tên rồi đưa lên nhân viên. Tài khoản tạo bằng Google thì phải đặt mật khẩu ban đầu. Gỡ quyền thì tài khoản trở lại là khách, không bị xóa. Người bị đổi vai trò phải đăng nhập lại. Không gỡ được quản trị viên, và phải mở khóa trước khi gỡ quyền |
+| QT06 | Đưa khách lên nhân viên, gỡ quyền nhân viên | Làm ngay trên dòng của tài khoản trong danh sách. Tài khoản tạo bằng Google thì phải đặt mật khẩu ban đầu. Gỡ quyền thì tài khoản trở lại là khách, không bị xóa. Người bị đổi vai trò phải đăng nhập lại. Không gỡ được quản trị viên. Tài khoản đang bị khóa thì vẫn khóa sau khi đổi vai trò |
 
 Cần có QT02 vì nhân viên không thể tự đăng ký.
 

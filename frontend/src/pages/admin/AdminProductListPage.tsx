@@ -38,13 +38,17 @@ export default function AdminProductListPage() {
         </p>
       )}
       <AdminFilter
-        selectName="categoryId"
-        selectLabel="Lọc theo danh mục"
-        allLabel="Mọi danh mục"
-        options={(categoriesQuery.data ?? []).map((category) => ({
-          value: String(category.id),
-          label: category.name,
-        }))}
+        selects={[
+          {
+            name: 'categoryId',
+            label: 'Lọc theo danh mục',
+            allLabel: 'Mọi danh mục',
+            options: (categoriesQuery.data ?? []).map((category) => ({
+              value: String(category.id),
+              label: category.name,
+            })),
+          },
+        ]}
         searchLabel="Tìm theo tên sản phẩm"
       />
 

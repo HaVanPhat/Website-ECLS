@@ -1,6 +1,8 @@
 using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
+using System.Text.Json;
+using System.Text.Json.Serialization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -9,17 +11,23 @@ using WebsiteTmdt.Api.Models;
 
 namespace WebsiteTmdt.Api.Tests;
 
-// Test tài khoản nhân viên qua API thật: tạo, khóa, mở khóa, đưa khách lên, gỡ quyền,
+// Test quản lý tài khoản qua API thật: danh sách và bộ lọc, tạo, khóa, mở khóa, đưa khách lên, gỡ quyền,
 // và khóa hay đổi vai trò thì vé cũ hết dùng được.
 [Collection(nameof(DatabaseCollection))]
-public class StaffAccountTests : IClassFixture<ApiFactory>
+public class AccountManagementTests : IClassFixture<ApiFactory>
 {
     private const string Password = "mat-khau-test";
+
+    // API trả vai trò và trạng thái bằng chữ, nên test cũng phải đọc bằng chữ.
+    private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web)
+    {
+        Converters = { new JsonStringEnumConverter() }
+    };
 
     private readonly TestDatabase _database;
     private readonly ApiFactory _factory;
 
-    public StaffAccountTests(TestDatabase database, ApiFactory factory)
+    public AccountManagementTests(TestDatabase database, ApiFactory factory)
     {
         _database = database;
         _factory = factory;
@@ -33,11 +41,11 @@ public class StaffAccountTests : IClassFixture<ApiFactory>
 
         var client = await LoginAsync(staff.Email);
         Assert.Equal(HttpStatusCode.OK, (await client.GetAsync("/api/admin/orders")).StatusCode);
-        Assert.Equal(HttpStatusCode.Forbidden, (await client.GetAsync("/api/admin/staff")).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await client.GetAsync("/api/admin/accounts")).StatusCode);
 
-        var listed = Assert.Single(await GetListAsync(admin), s => s.Id == staff.Id);
-        Assert.False(listed.IsAdmin);
-        Assert.False(listed.IsLocked);
+        var listed = await GetAccountAsync(admin, staff.Email);
+        Assert.Equal(AccountRole.Staff, listed.Role);
+        Assert.Equal(AccountStatus.Active, listed.Status);
 
         Assert.True(await IsInAnnouncementChannelAsync(staff.Id));
     }
@@ -60,14 +68,54 @@ public class StaffAccountTests : IClassFixture<ApiFactory>
     }
 
     [Fact]
-    public async Task List_DoesNotContainCustomers()
+    public async Task List_FiltersByRoleStatusAndSearchTogether()
     {
-        var customerEmail = NewEmail();
-        var register = await _factory.CreateClient().PostAsJsonAsync("/api/auth/register",
-            new RegisterRequest { FullName = "Khách test", Email = customerEmail, Password = Password });
-        register.EnsureSuccessStatusCode();
+        var admin = await CreateAdminAsync();
+        // Tên riêng của test này, để tài khoản của test khác không lẫn vào kết quả.
+        var name = $"Ánh {Guid.NewGuid():N}";
+        var (customerId, _) = await AddUserAsync(name, Password, AppRoles.Customer);
+        var (lockedId, _) = await AddUserAsync(name, Password, AppRoles.Customer);
+        var (staffId, _) = await AddUserAsync(name, Password, AppRoles.Staff);
+        var (adminId, _) = await AddUserAsync(name, Password, AppRoles.Staff, AppRoles.Admin);
+        await ChangeAsync(admin, lockedId, "lock");
 
-        Assert.DoesNotContain(await GetListAsync(await CreateAdminAsync()), s => s.Email == customerEmail);
+        // Tìm không dấu, mới nhất ở trên.
+        var search = $"search={Uri.EscapeDataString(name.Replace("Ánh", "anh"))}";
+        Assert.Equal([adminId, staffId, lockedId, customerId], await GetIdsAsync(admin, search));
+        Assert.Equal([adminId], await GetIdsAsync(admin, search + "&role=Admin"));
+        Assert.Equal([staffId], await GetIdsAsync(admin, search + "&role=Staff"));
+        Assert.Equal([lockedId, customerId], await GetIdsAsync(admin, search + "&role=Customer"));
+        Assert.Equal([lockedId], await GetIdsAsync(admin, search + "&status=Locked"));
+        Assert.Equal([adminId, staffId, customerId], await GetIdsAsync(admin, search + "&status=Active"));
+        Assert.Equal([customerId], await GetIdsAsync(admin, search + "&role=Customer&status=Active"));
+        Assert.Empty(await GetIdsAsync(admin, search + "&role=Staff&status=Locked"));
+    }
+
+    [Fact]
+    public async Task List_IsSplitIntoPages()
+    {
+        var admin = await CreateAdminAsync();
+        var name = $"Trang {Guid.NewGuid():N}";
+        var (firstId, _) = await AddUserAsync(name, Password, AppRoles.Customer);
+        var (secondId, _) = await AddUserAsync(name, Password, AppRoles.Customer);
+        var (thirdId, _) = await AddUserAsync(name, Password, AppRoles.Customer);
+        var url = $"search={Uri.EscapeDataString(name)}&pageSize=2";
+
+        Assert.Equal([thirdId, secondId], await GetIdsAsync(admin, url + "&page=1"));
+        Assert.Equal([firstId], await GetIdsAsync(admin, url + "&page=2"));
+        Assert.Equal(3, (await GetListAsync(admin, url)).TotalItems);
+    }
+
+    [Theory]
+    [InlineData("role=Boss")]
+    [InlineData("status=abc")]
+    [InlineData("page=0")]
+    [InlineData("pageSize=51")]
+    public async Task List_WhenQueryIsInvalid_Returns400(string query)
+    {
+        var admin = await CreateAdminAsync();
+
+        Assert.Equal(HttpStatusCode.BadRequest, (await admin.GetAsync("/api/admin/accounts?" + query)).StatusCode);
     }
 
     [Fact]
@@ -80,14 +128,30 @@ public class StaffAccountTests : IClassFixture<ApiFactory>
 
         Assert.Equal(HttpStatusCode.NoContent, await ChangeAsync(admin, staff.Id, "lock"));
 
-        Assert.True((await GetListAsync(admin)).Single(s => s.Id == staff.Id).IsLocked);
+        Assert.Equal(AccountStatus.Locked, (await GetAccountAsync(admin, staff.Email)).Status);
         Assert.Equal(HttpStatusCode.Unauthorized, (await client.GetAsync("/api/admin/orders")).StatusCode);
         Assert.Equal(HttpStatusCode.Unauthorized, (await SendLoginAsync(staff.Email, Password)).StatusCode);
 
         Assert.Equal(HttpStatusCode.NoContent, await ChangeAsync(admin, staff.Id, "unlock"));
 
-        Assert.False((await GetListAsync(admin)).Single(s => s.Id == staff.Id).IsLocked);
+        Assert.Equal(AccountStatus.Active, (await GetAccountAsync(admin, staff.Email)).Status);
         Assert.Equal(HttpStatusCode.OK, (await SendLoginAsync(staff.Email, Password)).StatusCode);
+    }
+
+    [Fact]
+    public async Task Lock_AlsoWorksForCustomers()
+    {
+        var admin = await CreateAdminAsync();
+        var (id, email) = await AddCustomerAsync(Password);
+        var customer = await LoginAsync(email);
+
+        Assert.Equal(HttpStatusCode.NoContent, await ChangeAsync(admin, id, "lock"));
+
+        Assert.Equal(HttpStatusCode.Unauthorized, (await customer.GetAsync("/api/orders")).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await SendLoginAsync(email, Password)).StatusCode);
+
+        Assert.Equal(HttpStatusCode.NoContent, await ChangeAsync(admin, id, "unlock"));
+        Assert.Equal(HttpStatusCode.OK, (await SendLoginAsync(email, Password)).StatusCode);
     }
 
     // Nếu không, ai biết email của nhân viên cũng làm nhân viên đó bị thoát ra được.
@@ -105,15 +169,15 @@ public class StaffAccountTests : IClassFixture<ApiFactory>
 
         Assert.Equal(HttpStatusCode.Unauthorized, (await SendLoginAsync(staff.Email, Password)).StatusCode);
         Assert.Equal(HttpStatusCode.OK, (await client.GetAsync("/api/admin/orders")).StatusCode);
-        Assert.False((await GetListAsync(admin)).Single(s => s.Id == staff.Id).IsLocked);
+        Assert.Equal(AccountStatus.Active, (await GetAccountAsync(admin, staff.Email)).Status);
     }
 
     [Fact]
     public async Task LockAndDemote_WhenTargetIsAnAdmin_Return409()
     {
         var admin = await CreateAdminAsync();
-        // Danh sách có cả chính quản trị viên đang đăng nhập.
-        var adminIds = (await GetListAsync(admin)).Where(s => s.IsAdmin).Select(s => s.Id).ToList();
+        // Mới nhất ở trên, nên có cả chính quản trị viên đang đăng nhập.
+        var adminIds = await GetIdsAsync(admin, "role=Admin");
         Assert.NotEmpty(adminIds);
 
         foreach (var id in adminIds)
@@ -122,17 +186,18 @@ public class StaffAccountTests : IClassFixture<ApiFactory>
             Assert.Equal(HttpStatusCode.Conflict, await ChangeAsync(admin, id, "demote"));
         }
 
-        Assert.Equal(HttpStatusCode.OK, (await admin.GetAsync("/api/admin/staff")).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await admin.GetAsync("/api/admin/accounts")).StatusCode);
     }
 
     [Fact]
-    public async Task Lock_WhenTargetIsNotStaff_Returns404()
+    public async Task Change_WhenTargetDoesNotFit_Returns404()
     {
         var admin = await CreateAdminAsync();
-        var customerId = await _database.AddUserAsync();
+        var (customerId, _) = await AddCustomerAsync(Password);
 
-        Assert.Equal(HttpStatusCode.NotFound, await ChangeAsync(admin, customerId, "lock"));
         Assert.Equal(HttpStatusCode.NotFound, await ChangeAsync(admin, int.MaxValue, "lock"));
+        // Khách thì không có quyền nhân viên để gỡ.
+        Assert.Equal(HttpStatusCode.NotFound, await ChangeAsync(admin, customerId, "demote"));
     }
 
     [Fact]
@@ -143,7 +208,7 @@ public class StaffAccountTests : IClassFixture<ApiFactory>
         var customer = await LoginAsync(email);
         Assert.Equal(HttpStatusCode.OK, (await customer.GetAsync("/api/orders")).StatusCode);
 
-        Assert.True(Assert.Single(await FindCandidatesAsync(admin, email)).HasPassword);
+        Assert.True((await GetAccountAsync(admin, email)).HasPassword);
         Assert.Equal(HttpStatusCode.NoContent, (await PromoteAsync(admin, id)).StatusCode);
 
         // Vé cũ còn ghi vai trò khách nên bị từ chối, vé mới thì vào được trang quản trị.
@@ -152,8 +217,7 @@ public class StaffAccountTests : IClassFixture<ApiFactory>
         Assert.Equal(HttpStatusCode.OK, (await staff.GetAsync("/api/admin/orders")).StatusCode);
         Assert.Equal(HttpStatusCode.Forbidden, (await staff.GetAsync("/api/orders")).StatusCode);
 
-        Assert.Contains(await GetListAsync(admin), s => s.Id == id);
-        Assert.Empty(await FindCandidatesAsync(admin, email));
+        Assert.Equal(AccountRole.Staff, (await GetAccountAsync(admin, email)).Role);
         Assert.True(await IsInAnnouncementChannelAsync(id));
     }
 
@@ -176,12 +240,12 @@ public class StaffAccountTests : IClassFixture<ApiFactory>
     {
         var admin = await CreateAdminAsync();
         var (id, email) = await AddCustomerAsync(password: null);
-        Assert.False(Assert.Single(await FindCandidatesAsync(admin, email)).HasPassword);
+        Assert.False((await GetAccountAsync(admin, email)).HasPassword);
 
         Assert.Equal(HttpStatusCode.Conflict, (await PromoteAsync(admin, id)).StatusCode);
         Assert.Equal(HttpStatusCode.BadRequest, (await PromoteAsync(admin, id, "ngan")).StatusCode);
         // Hai lần trên không được đổi vai trò.
-        Assert.Single(await FindCandidatesAsync(admin, email));
+        Assert.Equal(AccountRole.Customer, (await GetAccountAsync(admin, email)).Role);
 
         Assert.Equal(HttpStatusCode.NoContent, (await PromoteAsync(admin, id, Password)).StatusCode);
         Assert.Equal(HttpStatusCode.OK, (await SendLoginAsync(email, Password)).StatusCode);
@@ -212,7 +276,7 @@ public class StaffAccountTests : IClassFixture<ApiFactory>
         Assert.Equal(HttpStatusCode.Forbidden, (await customer.GetAsync("/api/admin/orders")).StatusCode);
         Assert.Equal(HttpStatusCode.OK, (await customer.GetAsync("/api/orders")).StatusCode);
 
-        Assert.DoesNotContain(await GetListAsync(admin), s => s.Id == staff.Id);
+        Assert.Equal(AccountRole.Customer, (await GetAccountAsync(admin, staff.Email)).Role);
         Assert.False(await IsInAnnouncementChannelAsync(staff.Id));
 
         // Gỡ nhầm thì đưa lên lại được.
@@ -220,36 +284,19 @@ public class StaffAccountTests : IClassFixture<ApiFactory>
         Assert.True(await IsInAnnouncementChannelAsync(staff.Id));
     }
 
+    // Gỡ quyền không được vô tình mở khóa cho người đang bị khóa.
     [Fact]
-    public async Task Demote_WhenLocked_Returns409UntilUnlocked()
+    public async Task Demote_WhenLocked_KeepsLock()
     {
         var admin = await CreateAdminAsync();
         var staff = await CreateStaffAsync(admin);
         await ChangeAsync(admin, staff.Id, "lock");
 
-        Assert.Equal(HttpStatusCode.Conflict, await ChangeAsync(admin, staff.Id, "demote"));
-
-        await ChangeAsync(admin, staff.Id, "unlock");
         Assert.Equal(HttpStatusCode.NoContent, await ChangeAsync(admin, staff.Id, "demote"));
-    }
 
-    [Fact]
-    public async Task Candidates_WithoutKeyword_Returns400()
-    {
-        var admin = await CreateAdminAsync();
-
-        Assert.Equal(HttpStatusCode.BadRequest, (await admin.GetAsync("/api/admin/staff/candidates?search=")).StatusCode);
-    }
-
-    [Fact]
-    public async Task Candidates_IgnoreAccentsAndDoNotContainStaff()
-    {
-        var admin = await CreateAdminAsync();
-        var (id, _) = await AddCustomerAsync(Password, "Đặng Thị Ngọc Ánh");
-        var staff = await CreateStaffAsync(admin);
-
-        Assert.Contains(await FindCandidatesAsync(admin, "thi ngoc anh"), c => c.Id == id);
-        Assert.Empty(await FindCandidatesAsync(admin, staff.Email));
+        var account = await GetAccountAsync(admin, staff.Email);
+        Assert.Equal(AccountRole.Customer, account.Role);
+        Assert.Equal(AccountStatus.Locked, account.Status);
     }
 
     private static string NewEmail() => $"{Guid.NewGuid():N}@example.com";
@@ -261,24 +308,39 @@ public class StaffAccountTests : IClassFixture<ApiFactory>
 
     private static Task<HttpResponseMessage> SendCreateAsync(HttpClient admin, string email, string password = Password)
     {
-        return admin.PostAsJsonAsync("/api/admin/staff",
-            new CreateStaffRequest { FullName = "Nhân viên test", Email = email, Password = password });
+        return admin.PostAsJsonAsync("/api/admin/accounts",
+            new CreateStaffAccountRequest { FullName = "Nhân viên test", Email = email, Password = password });
     }
 
-    private static async Task<StaffAccountDto> CreateStaffAsync(HttpClient admin)
+    private static async Task<AccountDto> CreateStaffAsync(HttpClient admin)
     {
         var response = await SendCreateAsync(admin, NewEmail());
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
-        return (await response.Content.ReadFromJsonAsync<StaffAccountDto>())!;
+        return (await response.Content.ReadFromJsonAsync<AccountDto>(JsonOptions))!;
     }
 
-    private static async Task<List<StaffAccountDto>> GetListAsync(HttpClient admin)
+    private static async Task<PagedResult<AccountDto>> GetListAsync(HttpClient admin, string query)
     {
-        return (await admin.GetFromJsonAsync<List<StaffAccountDto>>("/api/admin/staff"))!;
+        return (await admin.GetFromJsonAsync<PagedResult<AccountDto>>("/api/admin/accounts?" + query, JsonOptions))!;
+    }
+
+    private static async Task<List<int>> GetIdsAsync(HttpClient admin, string query)
+    {
+        return (await GetListAsync(admin, query)).Items.Select(a => a.Id).ToList();
+    }
+
+    private static async Task<AccountDto> GetAccountAsync(HttpClient admin, string email)
+    {
+        return Assert.Single((await GetListAsync(admin, "search=" + Uri.EscapeDataString(email))).Items);
+    }
+
+    private Task<(int Id, string Email)> AddCustomerAsync(string? password)
+    {
+        return AddUserAsync("Khách test", password, AppRoles.Customer);
     }
 
     // password là null thì giống tài khoản tạo bằng Google: không có mật khẩu.
-    private async Task<(int Id, string Email)> AddCustomerAsync(string? password, string fullName = "Khách test")
+    private async Task<(int Id, string Email)> AddUserAsync(string fullName, string? password, params string[] roles)
     {
         using var scope = _factory.Services.CreateScope();
         var userManager = scope.ServiceProvider.GetRequiredService<UserManager<AppUser>>();
@@ -288,20 +350,14 @@ public class StaffAccountTests : IClassFixture<ApiFactory>
             ? await userManager.CreateAsync(user)
             : await userManager.CreateAsync(user, password);
         Assert.True(created.Succeeded);
-        Assert.True((await userManager.AddToRoleAsync(user, AppRoles.Customer)).Succeeded);
+        Assert.True((await userManager.AddToRolesAsync(user, roles)).Succeeded);
         return (user.Id, email);
-    }
-
-    private static async Task<List<StaffCandidateDto>> FindCandidatesAsync(HttpClient admin, string search)
-    {
-        return (await admin.GetFromJsonAsync<List<StaffCandidateDto>>(
-            $"/api/admin/staff/candidates?search={Uri.EscapeDataString(search)}"))!;
     }
 
     private static Task<HttpResponseMessage> PromoteAsync(HttpClient admin, int id, string? password = null)
     {
         return admin.PostAsJsonAsync(
-            $"/api/admin/staff/{id}/promote", new PromoteStaffRequest { Password = password });
+            $"/api/admin/accounts/{id}/promote", new PromoteAccountRequest { Password = password });
     }
 
     private async Task<bool> IsInAnnouncementChannelAsync(int userId)
@@ -314,7 +370,7 @@ public class StaffAccountTests : IClassFixture<ApiFactory>
     // action là "lock", "unlock" hoặc "demote".
     private static async Task<HttpStatusCode> ChangeAsync(HttpClient admin, int id, string action)
     {
-        return (await admin.PostAsync($"/api/admin/staff/{id}/{action}", null)).StatusCode;
+        return (await admin.PostAsync($"/api/admin/accounts/{id}/{action}", null)).StatusCode;
     }
 
     private Task<HttpResponseMessage> SendLoginAsync(string email, string password)

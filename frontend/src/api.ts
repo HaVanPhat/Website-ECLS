@@ -1,5 +1,8 @@
 import { useAuthStore } from './authStore.ts'
 import type {
+  Account,
+  AccountAction,
+  AccountPage,
   Address,
   AdminOrderDetail,
   AdminOrderPage,
@@ -20,9 +23,6 @@ import type {
   SaveAddressRequest,
   SaveProductRequest,
   SaveVariantRequest,
-  StaffAccount,
-  StaffAction,
-  StaffCandidate,
   User,
 } from './types.ts'
 
@@ -268,23 +268,20 @@ export function getRevenue(from: string, to: string): Promise<RevenueReport> {
   return getJson(`/api/admin/revenue?${new URLSearchParams({ from, to })}`)
 }
 
-export function getStaff(): Promise<StaffAccount[]> {
-  return getJson('/api/admin/staff')
+export function getAccounts(role: string, status: string, search: string, page: number): Promise<AccountPage> {
+  const params = new URLSearchParams({ page: String(page) })
+  if (role) params.set('role', role)
+  if (status) params.set('status', status)
+  if (search) params.set('search', search)
+
+  return getJson(`/api/admin/accounts?${params}`)
 }
 
-export function createStaff(request: CreateStaffRequest): Promise<StaffAccount> {
-  return postJson('/api/admin/staff', request)
+export function createStaff(request: CreateStaffRequest): Promise<Account> {
+  return postJson('/api/admin/accounts', request)
 }
 
-export function changeStaff(id: number, action: StaffAction): Promise<null> {
-  return sendRequest(`/api/admin/staff/${id}/${action}`, 'Không đổi được tài khoản này.', { method: 'POST' })
-}
-
-export function findStaffCandidates(search: string): Promise<StaffCandidate[]> {
-  return getJson(`/api/admin/staff/candidates?${new URLSearchParams({ search })}`)
-}
-
-// password chỉ cần khi tài khoản chưa có mật khẩu.
-export function promoteToStaff(id: number, password?: string): Promise<null> {
-  return postJson(`/api/admin/staff/${id}/promote`, { password })
+// password chỉ cần khi đưa lên nhân viên một tài khoản chưa có mật khẩu.
+export function changeAccount(id: number, action: AccountAction, password?: string): Promise<null> {
+  return postJson(`/api/admin/accounts/${id}/${action}`, { password })
 }

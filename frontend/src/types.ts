@@ -236,26 +236,29 @@ export type RevenueReport = {
   days: DailyRevenue[]
 }
 
-export type StaffAccount = {
+export type AccountRole = 'Customer' | 'Staff' | 'Admin'
+
+export type Account = {
   id: number
   fullName: string
   email: string
-  isAdmin: boolean
-  isLocked: boolean
+  role: AccountRole
+  status: 'Active' | 'Locked'
+  // false là tài khoản tạo bằng Google, đưa lên nhân viên thì phải đặt mật khẩu ban đầu.
+  hasPassword: boolean
   createdAt: string
 }
 
-// Khách tìm được để đưa lên nhân viên.
-export type StaffCandidate = {
-  id: number
-  fullName: string
-  email: string
-  // false là tài khoản tạo bằng Google, khi đó phải đặt mật khẩu ban đầu.
-  hasPassword: boolean
+export type AccountPage = {
+  items: Account[]
+  page: number
+  pageSize: number
+  totalItems: number
+  totalPages: number
 }
 
-// Các việc làm được với một nhân viên trong danh sách. Tên trùng với đoạn cuối của địa chỉ API.
-export type StaffAction = 'lock' | 'unlock' | 'demote'
+// Các việc làm được với một tài khoản. Tên trùng với đoạn cuối của địa chỉ API.
+export type AccountAction = 'lock' | 'unlock' | 'promote' | 'demote'
 
 export type CreateStaffRequest = {
   fullName: string
