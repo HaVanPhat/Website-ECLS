@@ -5,11 +5,8 @@ import type { LoginResponse } from './types.ts'
 type AuthState = {
   // null nghĩa là chưa đăng nhập.
   session: LoginResponse | null
-  // Quản trị viên đang xem web như khách hàng. Chỉ đổi giao diện, quyền ở backend vẫn như cũ.
-  isCustomerView: boolean
   login: (session: LoginResponse) => void
   logout: () => void
-  setCustomerView: (isCustomerView: boolean) => void
 }
 
 // Kho giữ trạng thái đăng nhập, trang nào cũng đọc được.
@@ -18,17 +15,14 @@ export const useAuthStore = create<AuthState>()(
   persist(
     (set) => ({
       session: null,
-      isCustomerView: false,
-      login: (session) => set({ session, isCustomerView: false }),
-      logout: () => set({ session: null, isCustomerView: false }),
-      setCustomerView: (isCustomerView) => set({ isCustomerView }),
+      login: (session) => set({ session }),
+      logout: () => set({ session: null }),
     }),
     { name: 'auth' },
   ),
 )
 
-// Có hiện giao diện nhân viên không: ẩn giỏ hàng, hiện phần quản trị.
-// Quản trị viên đang xem như khách hàng thì coi như không phải nhân viên.
+// Nhân viên và quản trị viên không mua hàng, nên giao diện ẩn phần giỏ hàng với họ.
 export function useIsStaff() {
-  return useAuthStore((state) => !state.isCustomerView && (state.session?.user.roles.includes('Staff') ?? false))
+  return useAuthStore((state) => state.session?.user.roles.includes('Staff') ?? false)
 }
