@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { Link, useSearchParams } from 'react-router'
 import { getAdminOrders } from '../../api.ts'
 import AdminFilter from '../../components/admin/AdminFilter.tsx'
+import AdminPageHeader from '../../components/admin/AdminPageHeader.tsx'
 import OrderStatusBadge from '../../components/OrderStatusBadge.tsx'
 import Pagination from '../../components/Pagination.tsx'
 import { formatDateTime, formatPrice } from '../../format.ts'
@@ -28,7 +29,7 @@ export default function AdminOrderListPage() {
   return (
     <>
       <title>Quản lý đơn hàng | ECLS</title>
-      <h1 className="mb-4 text-2xl font-bold">Đơn hàng</h1>
+      <AdminPageHeader title="Đơn hàng" />
       <AdminFilter
         selects={[
           { name: 'status', label: 'Lọc theo trạng thái', allLabel: 'Mọi trạng thái', options: statusOptions },

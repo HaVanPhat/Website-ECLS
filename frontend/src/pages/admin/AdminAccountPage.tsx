@@ -6,6 +6,7 @@ import { getAccounts } from '../../api.ts'
 import { useIsAdmin } from '../../authStore.ts'
 import AccountRow from '../../components/admin/AccountRow.tsx'
 import AdminFilter from '../../components/admin/AdminFilter.tsx'
+import AdminPageHeader from '../../components/admin/AdminPageHeader.tsx'
 import StaffForm from '../../components/admin/StaffForm.tsx'
 import Pagination from '../../components/Pagination.tsx'
 
@@ -58,16 +59,9 @@ export default function AdminAccountPage() {
   return (
     <>
       <title>Quản lý tài khoản | ECLS</title>
-      <h1 className="mb-4 text-2xl font-bold">Tài khoản</h1>
-
-      {canManage && (
-        <div className="mb-4 space-y-3">
-          {notice && (
-            <p role="status" className="rounded-lg bg-white p-4 wrap-anywhere shadow-sm">
-              {notice}
-            </p>
-          )}
-          {isAdding ? (
+      <AdminPageHeader title="Tài khoản">
+        {canManage &&
+          (isAdding ? (
             <StaffForm onCreated={handleCreated} onClose={() => setIsAdding(false)} />
           ) : (
             <button
@@ -77,10 +71,13 @@ export default function AdminAccountPage() {
             >
               Thêm nhân viên
             </button>
-          )}
-        </div>
+          ))}
+      </AdminPageHeader>
+      {notice && (
+        <p role="status" className="mb-4 rounded-lg bg-white p-4 wrap-anywhere shadow-sm">
+          {notice}
+        </p>
       )}
-
       <AdminFilter selects={filterSelects} searchLabel="Tìm theo email hoặc họ tên" />
 
       {accountsQuery.isPending && <p>Đang tải tài khoản...</p>}

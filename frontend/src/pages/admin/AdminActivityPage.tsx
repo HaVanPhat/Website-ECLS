@@ -5,6 +5,7 @@ import { activityLabels } from '../../activityLabels.ts'
 import { getActivities } from '../../api.ts'
 import ActivityRow from '../../components/admin/ActivityRow.tsx'
 import AdminFilter from '../../components/admin/AdminFilter.tsx'
+import AdminPageHeader from '../../components/admin/AdminPageHeader.tsx'
 import DateRangeFilter from '../../components/admin/DateRangeFilter.tsx'
 import Pagination from '../../components/Pagination.tsx'
 import { addDays, getToday } from '../../dateRange.ts'
@@ -44,8 +45,7 @@ export default function AdminActivityPage() {
   return (
     <>
       <title>Lịch sử hoạt động | ECLS</title>
-      <h1 className="mb-2 text-2xl font-bold">Lịch sử hoạt động</h1>
-      <p className="mb-4 text-gray-600">Ai đã làm gì và lúc nào, mới nhất ở trên. Vai trò là vai trò của người đó vào lúc làm.</p>
+      <AdminPageHeader title="Lịch sử hoạt động" />
 
       <DateRangeFilter from={filter.from} to={filter.to} />
       <AdminFilter selects={filterSelects} searchLabel="Tìm người dùng theo email hoặc họ tên" />

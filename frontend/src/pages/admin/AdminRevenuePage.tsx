@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { useSearchParams } from 'react-router'
 import { getRevenue } from '../../api.ts'
+import AdminPageHeader from '../../components/admin/AdminPageHeader.tsx'
 import DateRangeFilter from '../../components/admin/DateRangeFilter.tsx'
 import RevenueChart from '../../components/admin/RevenueChart.tsx'
 import { addDays, getToday } from '../../dateRange.ts'
@@ -23,8 +24,10 @@ export default function AdminRevenuePage() {
   return (
     <>
       <title>Doanh thu | ECLS</title>
-      <h1 className="mb-2 text-2xl font-bold">Doanh thu</h1>
-      <p className="mb-4 text-gray-600">Tiền hàng của các đơn đã hoàn thành, tính theo ngày hoàn thành đơn.</p>
+      <AdminPageHeader
+        title="Doanh thu"
+        description="Tiền hàng của các đơn đã hoàn thành, tính theo ngày hoàn thành đơn."
+      />
       <DateRangeFilter from={from} to={to} />
 
       {revenueQuery.isPending && <p>Đang tải doanh thu...</p>}
