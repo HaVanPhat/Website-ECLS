@@ -1,6 +1,7 @@
 import { Link, useLocation } from 'react-router'
 import { useAuthStore } from '../authStore.ts'
 import { useCartStore } from '../cartStore.ts'
+import HeaderToggle from './HeaderToggle.tsx'
 import MainNav from './MainNav.tsx'
 import SearchBox from './SearchBox.tsx'
 
@@ -38,12 +39,7 @@ export default function Header() {
           </div>
 
           <div className="ml-auto flex flex-wrap items-center justify-end gap-2 text-sm whitespace-nowrap md:text-base">
-            <Link
-              to="/cart"
-              className="rounded-md border border-brand px-2 py-2 text-brand-dark hover:bg-brand-light"
-            >
-              Giỏ hàng{cartCount > 0 && ` (${cartCount})`}
-            </Link>
+            <HeaderToggle to="/cart">Giỏ hàng{cartCount > 0 && ` (${cartCount})`}</HeaderToggle>
             {session?.user.roles.includes('Customer') && (
               <>
                 <Link
@@ -60,14 +56,7 @@ export default function Header() {
                 </Link>
               </>
             )}
-            {session?.user.roles.includes('Staff') && (
-              <Link
-                to="/admin"
-                className="rounded-md border border-brand px-2 py-2 text-brand-dark hover:bg-brand-light"
-              >
-                Quản trị
-              </Link>
-            )}
+            {session?.user.roles.includes('Staff') && <HeaderToggle to="/admin">Quản trị</HeaderToggle>}
             {session ? (
               <>
                 {/* Điện thoại không đủ chỗ nên ẩn tên. Màn hình lớn thì tên dài được cắt bớt. */}
