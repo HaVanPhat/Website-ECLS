@@ -4,7 +4,7 @@ using WebsiteTmdt.Api.Models;
 
 namespace WebsiteTmdt.Api.Services;
 
-// Nhân viên nào cũng ở trong kênh Thông báo. Dùng chung cho lúc tạo quản trị viên đầu tiên và lúc tạo nhân viên.
+// Nhân viên nào cũng ở trong kênh Thông báo. Dùng chung cho mọi nơi tạo, đưa lên hoặc gỡ quyền nhân viên.
 public static class AnnouncementChannel
 {
     public static async Task AddMemberAsync(AppDbContext db, int userId)
@@ -23,5 +23,13 @@ public static class AnnouncementChannel
                 .MaxAsync(m => (int?)m.Id)
         });
         await db.SaveChangesAsync();
+    }
+
+    // Chỉ bỏ tên khỏi kênh. Tin nhắn cũ trong kênh vẫn còn.
+    public static async Task RemoveMemberAsync(AppDbContext db, int userId)
+    {
+        await db.ConversationMembers
+            .Where(m => m.UserId == userId && m.Conversation.Type == ConversationType.Announcement)
+            .ExecuteDeleteAsync();
     }
 }

@@ -21,6 +21,8 @@ import type {
   SaveProductRequest,
   SaveVariantRequest,
   StaffAccount,
+  StaffAction,
+  StaffCandidate,
   User,
 } from './types.ts'
 
@@ -274,7 +276,15 @@ export function createStaff(request: CreateStaffRequest): Promise<StaffAccount> 
   return postJson('/api/admin/staff', request)
 }
 
-export function setStaffLocked(id: number, isLocked: boolean): Promise<null> {
-  const action = isLocked ? 'lock' : 'unlock'
-  return sendRequest(`/api/admin/staff/${id}/${action}`, 'Không đổi được trạng thái tài khoản.', { method: 'POST' })
+export function changeStaff(id: number, action: StaffAction): Promise<null> {
+  return sendRequest(`/api/admin/staff/${id}/${action}`, 'Không đổi được tài khoản này.', { method: 'POST' })
+}
+
+export function findStaffCandidates(search: string): Promise<StaffCandidate[]> {
+  return getJson(`/api/admin/staff/candidates?${new URLSearchParams({ search })}`)
+}
+
+// password chỉ cần khi tài khoản chưa có mật khẩu.
+export function promoteToStaff(id: number, password?: string): Promise<null> {
+  return postJson(`/api/admin/staff/${id}/promote`, { password })
 }

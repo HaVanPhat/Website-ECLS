@@ -55,16 +55,17 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
             NameClaimType = "sub",
             RoleClaimType = "role"
         };
-        // Vé đúng rồi vẫn phải xem tài khoản có đang bị khóa không. Bị khóa thì API trả 401 như chưa đăng nhập.
+        // Vé đúng rồi vẫn phải xem tài khoản có bị khóa hay bị đổi vai trò không. Nếu có thì API trả 401 như chưa đăng nhập.
         options.Events = new JwtBearerEvents
         {
             OnTokenValidated = async context =>
             {
                 var authService = context.HttpContext.RequestServices.GetRequiredService<AuthService>();
                 var userId = int.Parse(context.Principal!.FindFirstValue("sub")!);
-                if (!await authService.CanUseTokenAsync(userId))
+                var tokenRoles = context.Principal!.FindAll("role").Select(c => c.Value);
+                if (!await authService.CanUseTokenAsync(userId, tokenRoles))
                 {
-                    context.Fail("Tài khoản đã bị khóa hoặc không còn tồn tại.");
+                    context.Fail("Tài khoản đã bị khóa, bị đổi vai trò hoặc không còn tồn tại.");
                 }
             }
         };

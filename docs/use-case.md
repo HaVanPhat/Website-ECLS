@@ -1,6 +1,6 @@
 # Danh sách use case
 
-> Trạng thái: bản 15, cập nhật 26/12/2026: nói rõ báo cáo doanh thu (QT01) và khóa tài khoản nhân viên (QT02). Dùng để thiết kế database. Các quyết định ở mục 7 đều đã chốt.
+> Trạng thái: bản 16, cập nhật 26/12/2026: đưa khách lên nhân viên, gỡ quyền nhân viên (QT06). Dùng để thiết kế database. Các quyết định ở mục 7 đều đã chốt.
 
 **Use case** là một việc mà người dùng làm được trên hệ thống để đạt một mục đích, ví dụ "Đặt hàng". Nó mô tả người dùng làm gì, chưa nói tới code hay bảng dữ liệu.
 
@@ -9,7 +9,7 @@
 | Vai trò | Là ai | Cách có tài khoản |
 |---|---|---|
 | Khách hàng | Người xem và mua hàng | Tự đăng ký. Chưa đăng nhập vẫn xem được hàng |
-| Nhân viên | Người vận hành cửa hàng: sản phẩm, tồn kho, đơn hàng | Quản trị viên tạo |
+| Nhân viên | Người vận hành cửa hàng: sản phẩm, tồn kho, đơn hàng | Quản trị viên tạo, hoặc đưa một khách đã có tài khoản lên |
 | Quản trị viên | Nhân viên có thêm quyền quản lý | Người đầu tiên được tạo tự động khi chạy lần đầu, email và mật khẩu lấy từ user-secrets (nơi giữ bí mật ngoài code) |
 
 Quản trị viên làm được mọi việc của Nhân viên. Mục 3 áp dụng cho cả hai, mục 4 chỉ dành cho Quản trị viên.
@@ -62,6 +62,7 @@ Chatbot không đặt hàng và không thêm sản phẩm vào giỏ.
 | QT03 | Tạo và giao công việc | Tạo, sửa việc, chọn người làm và hạn |
 | QT04 | Theo dõi công việc | Xem mọi việc, lọc theo người làm và trạng thái |
 | QT05 | Đăng thông báo | Gửi tin vào kênh "Thông báo" cho mọi nhân viên |
+| QT06 | Đưa khách lên nhân viên, gỡ quyền nhân viên | Tìm khách theo email hoặc họ tên rồi đưa lên nhân viên. Tài khoản tạo bằng Google thì phải đặt mật khẩu ban đầu. Gỡ quyền thì tài khoản trở lại là khách, không bị xóa. Người bị đổi vai trò phải đăng nhập lại. Không gỡ được quản trị viên, và phải mở khóa trước khi gỡ quyền |
 
 Cần có QT02 vì nhân viên không thể tự đăng ký.
 

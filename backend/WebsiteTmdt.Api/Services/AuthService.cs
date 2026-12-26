@@ -194,11 +194,22 @@ public class AuthService
         };
     }
 
-    // Vé có hạn 8 giờ, nên phải xem lại database để người vừa bị khóa không dùng tiếp vé cũ được.
+    // Vé có hạn 8 giờ và ghi vai trò lúc đăng nhập, nên phải xem lại database:
+    // người vừa bị khóa hoặc vừa bị đổi vai trò không dùng tiếp vé cũ được, phải đăng nhập lại.
     // Khóa tạm 5 phút không tính: người lạ cố ý gõ sai mật khẩu không làm chủ tài khoản bị thoát ra.
-    public Task<bool> CanUseTokenAsync(int userId)
+    public async Task<bool> CanUseTokenAsync(int userId, IEnumerable<string> tokenRoles)
     {
-        return _db.Users.AnyAsync(u => u.Id == userId && u.LockoutEnd != AppUser.LockedForever);
+        var currentRoles = await _db.Users
+            .Where(u => u.Id == userId && u.LockoutEnd != AppUser.LockedForever)
+            .Select(u => (
+                from userRole in _db.UserRoles
+                join role in _db.Roles on userRole.RoleId equals role.Id
+                where userRole.UserId == u.Id
+                select role.Name!).ToList())
+            .SingleOrDefaultAsync();
+
+        // So như hai tập hợp, vì thứ tự vai trò không quan trọng.
+        return currentRoles != null && currentRoles.ToHashSet().SetEquals(tokenRoles);
     }
 
     // Khóa bí mật dùng cho cả lúc ký vé và lúc kiểm tra vé, nên đọc ở một chỗ.

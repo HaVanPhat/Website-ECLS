@@ -32,7 +32,9 @@ public class AdminStaffController : ControllerBase
         var staff = await _staffAccountService.CreateAsync(request);
         if (staff == null)
         {
-            return Problem(detail: "Email này đã có tài khoản.", statusCode: StatusCodes.Status409Conflict);
+            return Problem(
+                detail: "Email này đã có tài khoản. Nếu là khách hàng, hãy dùng nút Đưa khách lên nhân viên.",
+                statusCode: StatusCodes.Status409Conflict);
         }
 
         return StatusCode(StatusCodes.Status201Created, staff);
@@ -53,15 +55,46 @@ public class AdminStaffController : ControllerBase
         return ToResponse(await _staffAccountService.SetLockedAsync(id, false));
     }
 
-    private IActionResult ToResponse(ServiceResult result)
+    // Ví dụ /api/admin/staff/candidates?search=lan
+    [HttpGet("candidates")]
+    public async Task<ActionResult<List<StaffCandidateDto>>> FindCandidates([FromQuery] StaffCandidateQuery query)
+    {
+        return await _staffAccountService.FindCandidatesAsync(query.Search);
+    }
+
+    // Đưa một tài khoản khách lên nhân viên.
+    [HttpPost("{id:int}/promote")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    public async Task<IActionResult> Promote(int id, PromoteStaffRequest request)
+    {
+        return ToResponse(await _staffAccountService.PromoteAsync(id, request.Password));
+    }
+
+    // Gỡ quyền nhân viên, tài khoản trở lại là khách.
+    [HttpPost("{id:int}/demote")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    public async Task<IActionResult> Demote(int id)
+    {
+        return ToResponse(await _staffAccountService.DemoteAsync(id));
+    }
+
+    private IActionResult ToResponse(StaffChangeResult result)
     {
         return result switch
         {
-            ServiceResult.Success => NoContent(),
-            ServiceResult.NotFound => Problem(
-                detail: "Không tìm thấy nhân viên.", statusCode: StatusCodes.Status404NotFound),
-            ServiceResult.Conflict => Problem(
-                detail: "Không khóa được tài khoản quản trị viên.", statusCode: StatusCodes.Status409Conflict),
+            StaffChangeResult.Success => NoContent(),
+            StaffChangeResult.NotFound => Problem(
+                detail: "Không tìm thấy tài khoản, hoặc vai trò của tài khoản vừa thay đổi. Hãy tải lại trang.",
+                statusCode: StatusCodes.Status404NotFound),
+            StaffChangeResult.AdminNotAllowed => Problem(
+                detail: "Không khóa hay gỡ quyền được tài khoản quản trị viên.",
+                statusCode: StatusCodes.Status409Conflict),
+            StaffChangeResult.PasswordRequired => Problem(
+                detail: "Tài khoản này tạo bằng Google nên chưa có mật khẩu. Hãy đặt mật khẩu ban đầu.",
+                statusCode: StatusCodes.Status409Conflict),
+            StaffChangeResult.MustUnlockFirst => Problem(
+                detail: "Tài khoản đang bị khóa. Hãy mở khóa trước khi gỡ quyền.",
+                statusCode: StatusCodes.Status409Conflict),
             _ => throw new ArgumentOutOfRangeException(nameof(result), result, "Chưa có câu báo cho kết quả này.")
         };
     }

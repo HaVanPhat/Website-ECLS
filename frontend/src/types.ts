@@ -245,6 +245,18 @@ export type StaffAccount = {
   createdAt: string
 }
 
+// Khách tìm được để đưa lên nhân viên.
+export type StaffCandidate = {
+  id: number
+  fullName: string
+  email: string
+  // false là tài khoản tạo bằng Google, khi đó phải đặt mật khẩu ban đầu.
+  hasPassword: boolean
+}
+
+// Các việc làm được với một nhân viên trong danh sách. Tên trùng với đoạn cuối của địa chỉ API.
+export type StaffAction = 'lock' | 'unlock' | 'demote'
+
 export type CreateStaffRequest = {
   fullName: string
   email: string

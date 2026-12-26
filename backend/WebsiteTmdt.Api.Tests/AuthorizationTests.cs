@@ -42,7 +42,10 @@ public class AuthorizationTests : IClassFixture<ApiFactory>
         { "GET", "/api/admin/staff" },
         { "POST", "/api/admin/staff" },
         { "POST", "/api/admin/staff/1/lock" },
-        { "POST", "/api/admin/staff/1/unlock" }
+        { "POST", "/api/admin/staff/1/unlock" },
+        { "GET", "/api/admin/staff/candidates?search=test" },
+        { "POST", "/api/admin/staff/1/promote" },
+        { "POST", "/api/admin/staff/1/demote" }
     };
 
     public static TheoryData<string, string> CustomerEndpoints => new()
