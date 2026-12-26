@@ -1,6 +1,6 @@
 # Danh sách use case
 
-> Trạng thái: bản 12, cập nhật 26/12/2026: mỗi tài khoản một giỏ hàng (KH06), thêm đổi tài khoản (KH05) và trang cá nhân (KH15). Dùng để thiết kế database. Các quyết định ở mục 7 đều đã chốt.
+> Trạng thái: bản 13, cập nhật 26/12/2026: mỗi tài khoản một giỏ hàng (KH06), thêm trang cá nhân (KH15) và xem như khách hàng (QT06). Dùng để thiết kế database. Các quyết định ở mục 7 đều đã chốt.
 
 **Use case** là một việc mà người dùng làm được trên hệ thống để đạt một mục đích, ví dụ "Đặt hàng". Nó mô tả người dùng làm gì, chưa nói tới code hay bảng dữ liệu.
 
@@ -22,7 +22,7 @@ Quản trị viên làm được mọi việc của Nhân viên. Mục 3 áp d�
 | KH02 | Tìm kiếm sản phẩm | Không | Tìm theo tên sản phẩm, không phân biệt dấu và chữ hoa, chữ thường |
 | KH03 | Xem chi tiết sản phẩm | Không | Xem ảnh, mô tả, cơ sở sản xuất; chọn phân loại (ví dụ 100g, 500g) để xem giá, còn hàng hay hết |
 | KH04 | Đăng ký tài khoản | Không | Nhập họ tên, email và mật khẩu từ 8 ký tự. Mỗi email chỉ đăng ký được một tài khoản |
-| KH05 | Đăng nhập, đăng xuất | | Nhân viên và Quản trị viên cũng dùng chức năng này. Nhập sai mật khẩu 5 lần thì bị khóa 5 phút. Mỗi lần đăng nhập có hạn 8 giờ. Nhân viên và Quản trị viên có thêm nút "Đổi tài khoản" |
+| KH05 | Đăng nhập, đăng xuất | | Nhân viên và Quản trị viên cũng dùng chức năng này. Nhập sai mật khẩu 5 lần thì bị khóa 5 phút. Mỗi lần đăng nhập có hạn 8 giờ. Trình duyệt hỏi lưu mật khẩu và tự điền lần sau, web không tự lưu mật khẩu. Nhân viên có thêm nút "Đổi tài khoản" |
 | KH06 | Quản lý giỏ hàng | Không | Thêm sản phẩm theo phân loại đã chọn, đổi số lượng, xóa. Giỏ lưu trên trình duyệt, mỗi tài khoản một giỏ riêng. Món chọn lúc chưa đăng nhập được gộp vào giỏ của khách khi đăng nhập. Nhân viên và Quản trị viên không có giỏ hàng |
 | KH07 | Đặt hàng COD | Có | Nhập thông tin nhận hàng và đặt đơn, trả tiền khi nhận |
 | KH08 | Theo dõi đơn hàng | Có | Xem danh sách, chi tiết và trạng thái đơn của chính mình |
@@ -62,6 +62,7 @@ Chatbot không đặt hàng và không thêm sản phẩm vào giỏ.
 | QT03 | Tạo và giao công việc | Tạo, sửa việc, chọn người làm và hạn |
 | QT04 | Theo dõi công việc | Xem mọi việc, lọc theo người làm và trạng thái |
 | QT05 | Đăng thông báo | Gửi tin vào kênh "Thông báo" cho mọi nhân viên |
+| QT06 | Xem như khách hàng | Xem giao diện khách thấy, gồm cả giỏ hàng thử, để kiểm tra. Không đặt hàng, xem đơn hay sổ địa chỉ được, vì quyền vẫn là của Quản trị viên |
 
 Cần có QT02 vì nhân viên không thể tự đăng ký.
 

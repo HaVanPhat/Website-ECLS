@@ -1,17 +1,18 @@
 import { Link, Navigate, Outlet, useLocation } from 'react-router'
-import { useAuthStore } from '../../authStore.ts'
+import { useAuthStore, useIsStaff } from '../../authStore.ts'
 
 // Lớp chặn của các trang quản trị, header và footer thì dùng chung với cả web trong Layout.
 // Chặn ở đây chỉ để giao diện gọn, backend vẫn tự kiểm tra vai trò ở mỗi API.
 export default function AdminLayout() {
   const session = useAuthStore((state) => state.session)
+  const isStaff = useIsStaff()
   const location = useLocation()
 
   if (!session) {
     return <Navigate to="/login" state={{ from: location.pathname + location.search }} replace />
   }
 
-  if (!session.user.roles.includes('Staff')) {
+  if (!isStaff) {
     return (
       <>
         <title>Không có quyền | ECLS</title>

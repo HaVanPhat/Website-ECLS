@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
-import { NavLink, useNavigate } from 'react-router'
-import { useAuthStore } from '../authStore.ts'
+import { NavLink, useLocation, useNavigate } from 'react-router'
+import { useAuthStore, useIsStaff } from '../authStore.ts'
 import type { User } from '../types.ts'
 
 type UserMenuProps = {
@@ -15,8 +15,11 @@ export default function UserMenu({ user }: UserMenuProps) {
   const boxRef = useRef<HTMLDivElement>(null)
   const buttonRef = useRef<HTMLButtonElement>(null)
   const logout = useAuthStore((state) => state.logout)
+  const setCustomerView = useAuthStore((state) => state.setCustomerView)
   const navigate = useNavigate()
-  const isStaff = user.roles.includes('Staff')
+  const { pathname } = useLocation()
+  const isStaff = useIsStaff()
+  const isAdmin = user.roles.includes('Admin')
 
   const links = [
     { to: '/profile', label: 'Trang cá nhân' },
@@ -54,6 +57,13 @@ export default function UserMenu({ user }: UserMenuProps) {
     await navigate('/', { flushSync: true })
     logout()
     if (goToLogin) navigate('/login')
+  }
+
+  // Khách không vào được trang quản trị nên phải về trang chủ trước. Ở trang khác thì xem luôn trang đó.
+  async function viewAsCustomer() {
+    setIsOpen(false)
+    if (pathname.startsWith('/admin')) await navigate('/', { flushSync: true })
+    setCustomerView(true)
   }
 
   return (
@@ -96,7 +106,12 @@ export default function UserMenu({ user }: UserMenuProps) {
             </NavLink>
           ))}
           <div className="border-t border-gray-200">
-            {isStaff && (
+            {isStaff && isAdmin && (
+              <button type="button" onClick={viewAsCustomer} className={itemClass}>
+                Xem như khách hàng
+              </button>
+            )}
+            {isStaff && !isAdmin && (
               <button type="button" onClick={() => leave(true)} className={itemClass}>
                 Đổi tài khoản
               </button>

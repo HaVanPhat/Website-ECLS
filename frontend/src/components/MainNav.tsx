@@ -1,5 +1,5 @@
 import { NavLink, useLocation } from 'react-router'
-import { useAuthStore } from '../authStore.ts'
+import { useIsStaff } from '../authStore.ts'
 
 const shopMenu = [
   { to: '/', label: 'Sản phẩm' },
@@ -15,7 +15,7 @@ const adminMenu = [
 // Thanh menu xanh dưới header. Nhân viên đang ở trang quản trị thì thấy menu quản trị.
 export default function MainNav() {
   const { pathname } = useLocation()
-  const isStaff = useAuthStore((state) => state.session?.user.roles.includes('Staff'))
+  const isStaff = useIsStaff()
   const isAdminPage = isStaff && pathname.startsWith('/admin')
   const menu = isAdminPage ? adminMenu : shopMenu
 
