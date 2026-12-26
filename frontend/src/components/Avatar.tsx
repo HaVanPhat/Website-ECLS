@@ -3,10 +3,24 @@ type AvatarProps = {
   fullName: string
 }
 
-// Ảnh đại diện hình tròn. Chưa có ảnh thì hiện chữ cái đầu của tên.
+// Cao bằng hai dòng họ tên (28px) và vai trò (24px).
+// Ghi thẳng bằng style chứ không dùng class của Tailwind, để ảnh không bao giờ to theo cỡ gốc
+// khi Vite đang chạy chưa kịp sinh class mới.
+const avatarSize = { width: 100, height: 100 }
+
+// Ảnh đại diện hình tròn, kích thước cố định.
+// object-cover cắt ảnh cho vừa khung, nên ảnh dọc, ngang hay rất lớn đều không làm khung to ra.
+// Chưa có ảnh thì hiện chữ cái đầu của tên.
 export default function Avatar({ avatarUrl, fullName }: AvatarProps) {
   if (avatarUrl) {
-    return <img src={avatarUrl} alt={`Ảnh đại diện của ${fullName}`} className="size-24 shrink-0 rounded-full object-cover" />
+    return (
+      <img
+        src={avatarUrl}
+        alt={`Ảnh đại diện của ${fullName}`}
+        style={avatarSize}
+        className="shrink-0 rounded-full object-cover"
+      />
+    )
   }
 
   // Tên tiếng Việt đứng cuối, ví dụ "Nguyễn Văn An" thì lấy chữ A.
@@ -14,7 +28,8 @@ export default function Avatar({ avatarUrl, fullName }: AvatarProps) {
   return (
     <div
       aria-hidden="true"
-      className="flex size-24 shrink-0 items-center justify-center rounded-full bg-brand-light text-4xl font-semibold text-brand-dark"
+      style={avatarSize}
+      className="flex shrink-0 items-center justify-center rounded-full bg-brand-light text-xl font-semibold text-brand-dark"
     >
       {firstName.charAt(0).toUpperCase()}
     </div>
