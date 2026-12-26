@@ -62,7 +62,8 @@ export default function RegisterPage() {
         <FormField
           label="Email"
           type="email"
-          autoComplete="email"
+          // "username" cho trình duyệt biết đây là tên đăng nhập, để lưu và tự điền cùng mật khẩu.
+          autoComplete="username"
           error={errors.email?.message}
           {...field('email', {
             required: 'Vui lòng nhập email.',

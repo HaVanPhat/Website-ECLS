@@ -1,10 +1,12 @@
 import type { SubmitEvent } from 'react'
-import { useNavigate, useSearchParams } from 'react-router'
+import { useLocation, useNavigate, useSearchParams } from 'react-router'
 
 export default function SearchBox() {
   const navigate = useNavigate()
+  const { pathname } = useLocation()
   const [searchParams] = useSearchParams()
-  const currentSearch = searchParams.get('search') ?? ''
+  // Trang quản trị cũng dùng ?search= cho ô tìm riêng, nên chỉ lấy từ khóa khi đang ở trang sản phẩm.
+  const currentSearch = pathname === '/' ? (searchParams.get('search') ?? '') : ''
 
   function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
     // Mặc định form sẽ tải lại cả trang, nên phải chặn lại.

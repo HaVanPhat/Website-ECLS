@@ -2,7 +2,8 @@ import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Link, useParams } from 'react-router'
 import { getProduct } from '../api.ts'
-import { useCartStore } from '../cartStore.ts'
+import { useIsStaff } from '../authStore.ts'
+import { useCartItems, useCartStore } from '../cartStore.ts'
 import ProductImage from '../components/ProductImage.tsx'
 import QuantityInput from '../components/QuantityInput.tsx'
 import { formatPrice } from '../format.ts'
@@ -14,7 +15,8 @@ export default function ProductDetailPage() {
   const [selectedVariantId, setSelectedVariantId] = useState<number | null>(null)
   const [quantity, setQuantity] = useState(1)
   const [justAdded, setJustAdded] = useState(false)
-  const cartItems = useCartStore((state) => state.items)
+  const isStaff = useIsStaff()
+  const cartItems = useCartItems()
   const addItem = useCartStore((state) => state.addItem)
   const productQuery = useQuery({ queryKey: ['product', id], queryFn: () => getProduct(id) })
 
@@ -96,35 +98,41 @@ export default function ProductDetailPage() {
             {inStock ? `Còn ${selectedVariant.stockQuantity} ${product.unit}` : 'Hết hàng'}
           </p>
 
-          {maxQuantity > 0 && (
-            <div className="mt-4 flex items-center gap-3">
-              <span className="font-medium">Số lượng</span>
-              <QuantityInput quantity={quantity} max={maxQuantity} onChange={setQuantity} />
-            </div>
-          )}
-          {inStock && maxQuantity <= 0 && (
-            <p className="mt-4 text-gray-700">Giỏ hàng của bạn đã có hết số hàng còn lại.</p>
-          )}
+          {isStaff ? (
+            <p className="mt-4 text-gray-700">Tài khoản nhân viên không đặt hàng được.</p>
+          ) : (
+            <>
+              {maxQuantity > 0 && (
+                <div className="mt-4 flex items-center gap-3">
+                  <span className="font-medium">Số lượng</span>
+                  <QuantityInput quantity={quantity} max={maxQuantity} onChange={setQuantity} />
+                </div>
+              )}
+              {inStock && maxQuantity <= 0 && (
+                <p className="mt-4 text-gray-700">Giỏ hàng của bạn đã có hết số hàng còn lại.</p>
+              )}
 
-          <button
-            type="button"
-            disabled={quantity > maxQuantity}
-            onClick={addToCart}
-            className="mt-4 w-full cursor-pointer rounded-md bg-brand px-6 py-3 font-medium text-white hover:bg-brand-dark disabled:cursor-default disabled:opacity-60"
-          >
-            Thêm vào giỏ
-          </button>
-          {/* role="status" để trình đọc màn hình đọc câu báo này khi nó hiện ra. */}
-          <p role="status" className="mt-2">
-            {justAdded && (
-              <>
-                Đã thêm vào giỏ.{' '}
-                <Link to="/cart" className="text-brand-dark underline">
-                  Xem giỏ hàng
-                </Link>
-              </>
-            )}
-          </p>
+              <button
+                type="button"
+                disabled={quantity > maxQuantity}
+                onClick={addToCart}
+                className="mt-4 w-full cursor-pointer rounded-md bg-brand px-6 py-3 font-medium text-white hover:bg-brand-dark disabled:cursor-default disabled:opacity-60"
+              >
+                Thêm vào giỏ
+              </button>
+              {/* role="status" để trình đọc màn hình đọc câu báo này khi nó hiện ra. */}
+              <p role="status" className="mt-2">
+                {justAdded && (
+                  <>
+                    Đã thêm vào giỏ.{' '}
+                    <Link to="/cart" className="text-brand-dark underline">
+                      Xem giỏ hàng
+                    </Link>
+                  </>
+                )}
+              </p>
+            </>
+          )}
 
           {product.description && (
             <>

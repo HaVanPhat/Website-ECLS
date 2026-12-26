@@ -1,4 +1,5 @@
 import { Link } from 'react-router'
+import { useIsStaff } from '../authStore.ts'
 import { formatPriceRange } from '../format.ts'
 import type { ProductListItem } from '../types.ts'
 import ProductImage from './ProductImage.tsx'
@@ -8,6 +9,8 @@ type ProductCardProps = {
 }
 
 export default function ProductCard({ product }: ProductCardProps) {
+  const isStaff = useIsStaff()
+
   return (
     <Link
       to={`/products/${product.id}`}
@@ -23,7 +26,7 @@ export default function ProductCard({ product }: ProductCardProps) {
       <span
         className={`mt-auto rounded-md py-2 text-center font-medium ${product.inStock ? 'bg-brand text-white' : 'bg-gray-200 text-gray-600'}`}
       >
-        {product.inStock ? 'Chọn mua' : 'Hết hàng'}
+        {!product.inStock ? 'Hết hàng' : isStaff ? 'Xem chi tiết' : 'Chọn mua'}
       </span>
     </Link>
   )

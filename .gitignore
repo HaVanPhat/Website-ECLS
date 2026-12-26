@@ -489,6 +489,9 @@ $RECYCLE.BIN/
 # Frontend build output (Vite)
 dist/
 
+# Product images uploaded while running the app
+backend/WebsiteTmdt.Api/uploads/
+
 CLAUDE.md
 
 # Personal notes and diagram, kept on this computer only

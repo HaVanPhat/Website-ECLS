@@ -15,6 +15,9 @@ public class ApiFactory : WebApplicationFactory<Program>
 {
     private const string Password = "mat-khau-test";
 
+    // Thư mục tạm cho ảnh tải lên trong test, chạy xong thì xóa.
+    private readonly string _uploadFolder = Directory.CreateTempSubdirectory("website-tmdt-test-").FullName;
+
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         // Không dùng Development, để không đọc appsettings.Development.json và user-secrets,
@@ -22,6 +25,16 @@ public class ApiFactory : WebApplicationFactory<Program>
         builder.UseEnvironment("Testing");
         builder.UseSetting("ConnectionStrings:DefaultConnection", TestDatabase.ConnectionString);
         builder.UseSetting("Jwt:Key", "khoa-chi-dung-cho-test-khong-phai-khoa-that");
+        builder.UseSetting("Uploads:Folder", _uploadFolder);
+    }
+
+    protected override void Dispose(bool disposing)
+    {
+        base.Dispose(disposing);
+        if (disposing && Directory.Exists(_uploadFolder))
+        {
+            Directory.Delete(_uploadFolder, recursive: true);
+        }
     }
 
     // Tạo tài khoản mới có các vai trò này rồi đăng nhập thật qua API.

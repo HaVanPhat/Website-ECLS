@@ -10,6 +10,8 @@ export default defineConfig({
       // Chuyển mọi địa chỉ /api sang backend, nhờ vậy trình duyệt coi web và API
       // là cùng một nơi và không chặn.
       '/api': 'http://localhost:5067',
+      // Ảnh sản phẩm cũng do backend giữ.
+      '/uploads': 'http://localhost:5067',
     },
   },
 })

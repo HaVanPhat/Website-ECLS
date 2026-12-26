@@ -1,21 +1,23 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { useForm } from 'react-hook-form'
-import { cancelOrder } from '../api.ts'
+import { cancelOrder, cancelOrderByStaff } from '../api.ts'
 import FormField from './FormField.tsx'
 
 type CancelOrderFormProps = {
   orderId: number
   canCancel: boolean
+  // Nhân viên hủy qua API riêng và bắt buộc nhập lý do.
+  isStaff?: boolean
 }
 
 type CancelForm = {
   reason: string
 }
 
-export default function CancelOrderForm({ orderId, canCancel }: CancelOrderFormProps) {
+export default function CancelOrderForm({ orderId, canCancel, isStaff = false }: CancelOrderFormProps) {
   const queryClient = useQueryClient()
-  // Bấm "Hủy đơn" mới hiện form, để khách có thêm một bước xác nhận.
+  // Bấm "Hủy đơn" mới hiện form, để có thêm một bước xác nhận.
   const [isOpen, setIsOpen] = useState(false)
   const {
     register: field,
@@ -26,12 +28,13 @@ export default function CancelOrderForm({ orderId, canCancel }: CancelOrderFormP
 
   async function onSubmit(form: CancelForm) {
     try {
-      await cancelOrder(orderId, form.reason)
+      if (isStaff) await cancelOrderByStaff(orderId, form.reason)
+      else await cancelOrder(orderId, form.reason)
     } catch (error) {
       setError('root', { message: (error as Error).message })
     }
-    // Hủy được hay không cũng tải lại đơn, vì nhân viên có thể vừa đổi trạng thái.
-    await queryClient.invalidateQueries({ queryKey: ['order'] })
+    // Hủy được hay không cũng tải lại đơn, vì người khác có thể vừa đổi trạng thái.
+    await queryClient.invalidateQueries({ queryKey: [isStaff ? 'admin-order' : 'order'] })
   }
 
   const errorMessage = errors.root && (
@@ -40,7 +43,7 @@ export default function CancelOrderForm({ orderId, canCancel }: CancelOrderFormP
     </p>
   )
 
-  // Đơn vừa chuyển sang "Đang giao" thì không còn nút, nhưng vẫn phải cho khách biết vì sao.
+  // Đơn vừa chuyển sang "Đang giao" thì không còn nút, nhưng vẫn phải cho người bấm biết vì sao.
   if (!canCancel) return errorMessage
 
   if (!isOpen) {
@@ -63,9 +66,12 @@ export default function CancelOrderForm({ orderId, canCancel }: CancelOrderFormP
     >
       <h2 className="text-lg font-semibold">Bạn muốn hủy đơn này?</h2>
       <FormField
-        label="Lý do hủy (không bắt buộc)"
+        label={isStaff ? 'Lý do hủy' : 'Lý do hủy (không bắt buộc)'}
         error={errors.reason?.message}
-        {...field('reason', { maxLength: { value: 500, message: 'Lý do hủy tối đa 500 ký tự.' } })}
+        {...field('reason', {
+          validate: (value) => !isStaff || value.trim() !== '' || 'Vui lòng nhập lý do hủy.',
+          maxLength: { value: 500, message: 'Lý do hủy tối đa 500 ký tự.' },
+        })}
       />
       {errorMessage}
       <div className="flex flex-wrap gap-3">

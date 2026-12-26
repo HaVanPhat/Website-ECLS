@@ -1,13 +1,17 @@
 import { Link } from 'react-router'
+import { useIsStaff } from '../authStore.ts'
 import { useCartLines, useCartStore } from '../cartStore.ts'
 import ProductImage from '../components/ProductImage.tsx'
 import QuantityInput from '../components/QuantityInput.tsx'
 import { formatPrice } from '../format.ts'
 
 export default function CartPage() {
+  const isStaff = useIsStaff()
   const { lines, isPending, error, hasProblem, total } = useCartLines()
   const setQuantity = useCartStore((state) => state.setQuantity)
   const removeItem = useCartStore((state) => state.removeItem)
+
+  if (isStaff) return <p>Tài khoản nhân viên không có giỏ hàng. Hãy đăng nhập bằng tài khoản khách hàng.</p>
 
   return (
     <>
