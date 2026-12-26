@@ -1,9 +1,10 @@
 import { Link, useLocation } from 'react-router'
 import { useAuthStore } from '../authStore.ts'
 import { useCartStore } from '../cartStore.ts'
-import CategoryNav from './CategoryNav.tsx'
+import MainNav from './MainNav.tsx'
 import SearchBox from './SearchBox.tsx'
 
+// Header chung của mọi trang, kể cả trang quản trị. Chỉ menu ở thanh xanh bên dưới là khác nhau.
 export default function Header() {
   const session = useAuthStore((state) => state.session)
   const logout = useAuthStore((state) => state.logout)
@@ -21,7 +22,14 @@ export default function Header() {
       <div className="bg-white">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-2 gap-y-3 px-4 py-3 md:gap-4">
           <Link to="/">
-            <img src="/logo-ngang.svg" alt="ECLS, về trang chủ" className="h-12 md:h-14" />
+            {/* width, height cho trình duyệt biết tỉ lệ logo, để giữ sẵn chỗ khi ảnh chưa tải xong. */}
+            <img
+              src="/logo-ngang.svg"
+              alt="ECLS, về trang chủ"
+              width={1184}
+              height={192}
+              className="h-12 w-auto md:h-14"
+            />
           </Link>
 
           {/* Trên điện thoại, ô tìm kiếm xuống dòng riêng cho đủ rộng. */}
@@ -86,7 +94,7 @@ export default function Header() {
           </div>
         </div>
       </div>
-      <CategoryNav />
+      <MainNav />
     </header>
   )
 }

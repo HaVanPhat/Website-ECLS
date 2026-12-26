@@ -1,6 +1,7 @@
 import { createBrowserRouter, Navigate } from 'react-router'
 import AdminLayout from './components/admin/AdminLayout.tsx'
 import Layout from './components/Layout.tsx'
+import AboutPage from './pages/AboutPage.tsx'
 import AdminCategoryPage from './pages/admin/AdminCategoryPage.tsx'
 import AdminOrderDetailPage from './pages/admin/AdminOrderDetailPage.tsx'
 import AdminOrderListPage from './pages/admin/AdminOrderListPage.tsx'
@@ -23,6 +24,7 @@ export const router = createBrowserRouter([
     element: <Layout />,
     children: [
       { path: '/', element: <ProductListPage /> },
+      { path: '/about', element: <AboutPage /> },
       { path: '/products/:id', element: <ProductDetailPage /> },
       { path: '/cart', element: <CartPage /> },
       { path: '/checkout', element: <CheckoutPage /> },
@@ -31,21 +33,20 @@ export const router = createBrowserRouter([
       { path: '/addresses', element: <AddressListPage /> },
       { path: '/login', element: <LoginPage /> },
       { path: '/register', element: <RegisterPage /> },
-      { path: '*', element: <NotFoundPage /> },
-    ],
-  },
-  {
-    // Trang quản trị có khung và menu riêng. AdminLayout chặn người không phải nhân viên.
-    path: '/admin',
-    element: <AdminLayout />,
-    children: [
-      { index: true, element: <Navigate to="/admin/orders" replace /> },
-      { path: 'orders', element: <AdminOrderListPage /> },
-      { path: 'orders/:id', element: <AdminOrderDetailPage /> },
-      { path: 'products', element: <AdminProductListPage /> },
-      { path: 'products/new', element: <AdminProductPage /> },
-      { path: 'products/:id', element: <AdminProductPage /> },
-      { path: 'categories', element: <AdminCategoryPage /> },
+      {
+        // Trang quản trị dùng chung khung Layout. AdminLayout chặn người không phải nhân viên.
+        path: '/admin',
+        element: <AdminLayout />,
+        children: [
+          { index: true, element: <Navigate to="/admin/orders" replace /> },
+          { path: 'orders', element: <AdminOrderListPage /> },
+          { path: 'orders/:id', element: <AdminOrderDetailPage /> },
+          { path: 'products', element: <AdminProductListPage /> },
+          { path: 'products/new', element: <AdminProductPage /> },
+          { path: 'products/:id', element: <AdminProductPage /> },
+          { path: 'categories', element: <AdminCategoryPage /> },
+        ],
+      },
       { path: '*', element: <NotFoundPage /> },
     ],
   },

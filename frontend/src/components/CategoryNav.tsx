@@ -1,33 +1,38 @@
 import { useQuery } from '@tanstack/react-query'
-import { Link, useLocation, useSearchParams } from 'react-router'
+import { Link, useSearchParams } from 'react-router'
 import { getCategories } from '../api.ts'
 
+// Hàng nút chọn danh mục, nằm trong trang danh sách sản phẩm.
 export default function CategoryNav() {
-  const { pathname } = useLocation()
   const [searchParams] = useSearchParams()
-  const selectedId = searchParams.get('categoryId')
+  const selectedId = searchParams.get('categoryId') ?? ''
+  const search = searchParams.get('search')
   const categoriesQuery = useQuery({ queryKey: ['categories'], queryFn: getCategories })
+  const options = [{ id: '', name: 'Tất cả' }, ...(categoriesQuery.data ?? [])]
 
-  function linkClass(isSelected: boolean) {
-    return `px-4 py-3 whitespace-nowrap hover:bg-brand-dark ${isSelected ? 'bg-brand-dark font-semibold' : ''}`
+  // Đổi danh mục thì vẫn giữ từ khóa đang tìm, và quay về trang 1.
+  function linkTo(categoryId: string) {
+    const params = new URLSearchParams()
+    if (search) params.set('search', search)
+    if (categoryId) params.set('categoryId', categoryId)
+    return `/?${params}`
   }
 
   return (
-    <nav aria-label="Danh mục" className="bg-brand text-white">
-      <div className="mx-auto flex max-w-6xl overflow-x-auto">
-        <Link to="/" className={linkClass(pathname === '/' && !selectedId)}>
-          Tất cả
-        </Link>
-        {categoriesQuery.data?.map((category) => (
+    <nav aria-label="Danh mục" className="mb-6 flex flex-wrap gap-2">
+      {options.map((option) => {
+        const isSelected = selectedId === String(option.id)
+        return (
           <Link
-            key={category.id}
-            to={`/?categoryId=${category.id}`}
-            className={linkClass(selectedId === String(category.id))}
+            key={option.id}
+            to={linkTo(String(option.id))}
+            aria-current={isSelected ? 'true' : undefined}
+            className={`rounded-md border px-4 py-2 ${isSelected ? 'border-brand bg-brand text-white' : 'border-gray-300 bg-white hover:border-brand'}`}
           >
-            {category.name}
+            {option.name}
           </Link>
-        ))}
-      </div>
+        )
+      })}
     </nav>
   )
 }

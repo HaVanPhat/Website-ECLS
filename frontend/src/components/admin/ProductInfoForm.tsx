@@ -1,6 +1,6 @@
 import { useQueryClient } from '@tanstack/react-query'
-import { useState } from 'react'
 import { FormProvider, useForm } from 'react-hook-form'
+import { useNavigate } from 'react-router'
 import { updateProduct } from '../../api.ts'
 import { toProductRequest, type ProductInfoForm as InfoForm } from '../../productForm.ts'
 import type { AdminProductDetail } from '../../types.ts'
@@ -13,7 +13,7 @@ type ProductInfoFormProps = {
 // Form sửa thông tin chung và ẩn hoặc hiện sản phẩm. Giá và tồn kho sửa ở từng phân loại.
 export default function ProductInfoForm({ product }: ProductInfoFormProps) {
   const queryClient = useQueryClient()
-  const [isSaved, setIsSaved] = useState(false)
+  const navigate = useNavigate()
   const form = useForm<InfoForm & { isHidden: boolean }>({
     defaultValues: {
       categoryId: String(product.categoryId),
@@ -24,7 +24,7 @@ export default function ProductInfoForm({ product }: ProductInfoFormProps) {
       isHidden: product.isHidden,
     },
   })
-  const { errors, isSubmitting, isDirty } = form.formState
+  const { errors, isSubmitting } = form.formState
 
   async function onSubmit(values: InfoForm & { isHidden: boolean }) {
     try {
@@ -33,10 +33,10 @@ export default function ProductInfoForm({ product }: ProductInfoFormProps) {
       form.setError('root', { message: (error as Error).message })
       return
     }
-    // Coi giá trị vừa lưu là giá trị gốc, để biết sau đó nhân viên có sửa thêm gì không.
-    form.reset(values)
-    setIsSaved(true)
+    // Tải lại dữ liệu trước khi rời trang, để lần sau mở lại form không hiện thông tin cũ.
     await queryClient.invalidateQueries({ queryKey: ['admin-product'] })
+    // Lưu xong thì về trang danh sách, gửi kèm tên để trang đó báo đã lưu.
+    navigate('/admin/products', { state: { savedName: values.name } })
   }
 
   return (
@@ -57,16 +57,13 @@ export default function ProductInfoForm({ product }: ProductInfoFormProps) {
             {errors.root.message}
           </p>
         )}
-        <div className="flex items-center gap-3">
-          <button
-            type="submit"
-            disabled={isSubmitting}
-            className="cursor-pointer rounded-md bg-brand px-6 py-3 font-medium text-white hover:bg-brand-dark disabled:cursor-default disabled:opacity-60"
-          >
-            {isSubmitting ? 'Đang lưu...' : 'Lưu thông tin'}
-          </button>
-          <p role="status">{isSaved && !isDirty && 'Đã lưu.'}</p>
-        </div>
+        <button
+          type="submit"
+          disabled={isSubmitting}
+          className="cursor-pointer rounded-md bg-brand px-6 py-3 font-medium text-white hover:bg-brand-dark disabled:cursor-default disabled:opacity-60"
+        >
+          {isSubmitting ? 'Đang lưu...' : 'Lưu thông tin'}
+        </button>
       </form>
     </FormProvider>
   )

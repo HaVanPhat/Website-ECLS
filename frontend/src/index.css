@@ -14,6 +14,12 @@
   --color-brand-light: #eff4fb;
 }
 
+/* Luôn chừa chỗ cho thanh cuộn. Nếu không, chuyển từ trang ngắn sang trang dài
+   thì thanh cuộn hiện ra và đẩy cả trang lệch sang trái. */
+html {
+  overflow-y: scroll;
+}
+
 body {
   @apply bg-brand-light text-gray-900;
 }

@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { Link, useSearchParams } from 'react-router'
+import { Link, useLocation, useSearchParams } from 'react-router'
 import { getAdminProducts, getCategories } from '../../api.ts'
 import AdminFilter from '../../components/admin/AdminFilter.tsx'
 import Pagination from '../../components/Pagination.tsx'
@@ -7,6 +7,8 @@ import ProductImage from '../../components/ProductImage.tsx'
 import { formatPriceRange } from '../../format.ts'
 
 export default function AdminProductListPage() {
+  // Có tên khi vừa lưu xong một sản phẩm rồi được chuyển về đây.
+  const savedName: string | undefined = useLocation().state?.savedName
   const [searchParams] = useSearchParams()
   const categoryId = searchParams.get('categoryId') ?? ''
   const search = searchParams.get('search') ?? ''
@@ -30,6 +32,11 @@ export default function AdminProductListPage() {
           Thêm sản phẩm
         </Link>
       </div>
+      {savedName && (
+        <p role="status" className="mb-4 wrap-anywhere">
+          Đã lưu "{savedName}".
+        </p>
+      )}
       <AdminFilter
         selectName="categoryId"
         selectLabel="Lọc theo danh mục"
